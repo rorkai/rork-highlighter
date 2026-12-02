@@ -311,30 +311,36 @@ final class StateStack: Sendable {
 
     /// Reports whether two states continue the next line identically.
     ///
+    /// Every open region must match in its rule, its resolved pattern,
+    /// whether its `begin` reached the end of its line, and both of its scope
+    /// paths. vscode-textmate 9.4.0 compares only the rules, the patterns and
+    /// the innermost content scopes (`StateStackImpl._equals`, 2026-12-02),
+    /// which lets an edit that changes only `\G` or a region's `name` keep
+    /// stale tokens on later lines.
+    ///
     /// - Parameter other: The state to compare with.
-    /// - Returns: `true` when the open regions, their resolved patterns, and
-    ///   the innermost scopes match.
+    /// - Returns: `true` when tokenizing a line after either state gives the
+    ///   same tokens and the same next state.
     func isEquivalent(to other: StateStack) -> Bool {
-        if self === other {
-            return true
-        }
         var lhs: StateStack? = self
         var rhs: StateStack? = other
         while true {
             if lhs === rhs {
-                break
+                return true
             }
             guard let left = lhs, let right = rhs,
                 left.depth == right.depth,
                 left.ruleID == right.ruleID,
-                Self.haveSameBytes(left.endRule, right.endRule)
+                left.beginRuleCapturedEOL == right.beginRuleCapturedEOL,
+                Self.haveSameBytes(left.endRule, right.endRule),
+                ScopeStack.haveSameScopes(left.nameScopes, right.nameScopes),
+                ScopeStack.haveSameScopes(left.contentNameScopes, right.contentNameScopes)
             else {
                 return false
             }
             lhs = left.parent
             rhs = right.parent
         }
-        return ScopeStack.haveSameScopes(contentNameScopes, other.contentNameScopes)
     }
 
     /// Compares two optional patterns by their UTF-8 bytes.
