@@ -128,8 +128,8 @@ public actor HighlightSession {
             offsetBy: range.length
         )
         guard
-            let lowerBound = String.Index(lowerUTF16, within: text),
-            let upperBound = String.Index(upperUTF16, within: text)
+            let lowerBound = String.Index(lowerUTF16, within: text.unicodeScalars),
+            let upperBound = String.Index(upperUTF16, within: text.unicodeScalars)
         else {
             return nil
         }

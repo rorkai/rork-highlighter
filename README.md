@@ -55,7 +55,7 @@ Add Rork Highlighter to your package:
 ```swift
 .package(
     url: "https://github.com/rorkai/rork-highlighter.git",
-    .upToNextMinor(from: "0.3.0")
+    .upToNextMinor(from: "0.5.0")
 )
 ```
 

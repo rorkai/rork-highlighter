@@ -33,6 +33,44 @@ struct HighlightSessionTests {
         #expect(await session.currentRevision == 1)
     }
 
+    /// Confirms an edit may split a character as long as it keeps whole
+    /// Unicode scalars, such as removing only the carriage return of a CRLF.
+    ///
+    /// - Throws: An error when the edit is rejected.
+    @Test
+    func acceptsEditsInsideCharacters() async throws {
+        let highlighter = try Highlighter()
+        let source = "let a = 1\r\nlet b = \"e\u{301}\""
+        let session = try highlighter.makeSession(source, as: .swift)
+
+        _ = try await session.replaceCharacters(in: UTF16Range(location: 9, length: 1), with: "")
+        let update = try await session.replaceCharacters(
+            in: UTF16Range(location: 20, length: 1),
+            with: ""
+        )
+
+        let expected = try highlighter.highlight("let a = 1\nlet b = \"e\"", as: .swift)
+        #expect(update.snapshot.text == expected.text)
+        #expect(update.snapshot.highlights == expected.highlights)
+    }
+
+    /// Confirms appending a line feed after a lone carriage return stays
+    /// outside the settled text.
+    ///
+    /// - Throws: An error when highlighting fails.
+    @Test
+    func keepsLoneCarriageReturnUnsettled() async throws {
+        let highlighter = try Highlighter()
+        let session = try highlighter.makeSession("let a = 1\r", as: .swift)
+        let update = try await session.replaceCharacters(
+            in: UTF16Range(location: 10, length: 0),
+            with: "\nx"
+        )
+
+        #expect(try highlighter.highlight("let a = 1\r", as: .swift).stableUTF16Length == 0)
+        #expect(update.snapshot.stableUTF16Length == 11)
+    }
+
     /// Confirms multiline edits after non-BMP text land at the right UTF-8
     /// offsets.
     @Test

@@ -290,7 +290,7 @@
         @Test
         func rejectsInvalidRanges() {
             let outOfBoundsRange = UTF16Range(location: 2, length: 2)
-            let splitCharacterRange = UTF16Range(location: 0, length: 1)
+            let splitScalarRange = UTF16Range(location: 0, length: 1)
             let outOfBoundsSnapshot = makeSnapshot(
                 text: "abc",
                 highlights: [
@@ -300,12 +300,12 @@
                     )
                 ]
             )
-            let splitCharacterSnapshot = makeSnapshot(
-                text: "e\u{301}",
+            let splitScalarSnapshot = makeSnapshot(
+                text: "🙂",
                 highlights: [
                     HighlightSpan(
                         scope: "string",
-                        range: splitCharacterRange
+                        range: splitScalarRange
                     )
                 ]
             )
@@ -324,10 +324,10 @@
             #expect(
                 throws:
                     HighlightRenderingError.invalidUTF16Boundary(
-                        splitCharacterRange
+                        splitScalarRange
                     )
             ) {
-                try splitCharacterSnapshot.nsAttributedString(
+                try splitScalarSnapshot.nsAttributedString(
                     theme: .rorkDark
                 )
             }

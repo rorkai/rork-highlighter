@@ -50,35 +50,41 @@
         ///
         /// The conversion advances through the UTF-16 view once. Reusing indices
         /// avoids rescanning the source for every capture in a large document.
+        /// `AttributedString` styles whole characters, so a range that starts or
+        /// ends inside one, such as a letter without its combining accent,
+        /// widens to cover the whole character.
         ///
         /// - Parameter attributedString: The attributed copy of ``text``.
         /// - Returns: Attributed ranges in the same order as ``highlights``.
         /// - Throws: ``HighlightRenderingError`` when a range is outside the text
-        ///   or does not align with Swift character boundaries.
+        ///   or splits a Unicode scalar.
         private func attributedRanges(
             in attributedString: AttributedString
         ) throws(HighlightRenderingError) -> [Range<AttributedString.Index>] {
             let textIndices = try validatedTextIndicesForHighlights()
-            var attributedIndices: [Int: AttributedString.Index] = [:]
-            attributedIndices.reserveCapacity(textIndices.count)
-
-            for (offset, textIndex) in textIndices {
-                if let attributedIndex = AttributedString.Index(
-                    textIndex,
-                    within: attributedString
-                ) {
-                    attributedIndices[offset] = attributedIndex
+            func attributedIndex(_ offset: Int, roundingUp: Bool) -> AttributedString.Index? {
+                guard var index = textIndices[offset] else {
+                    return nil
                 }
+                if String.Index(index, within: text) == nil {
+                    let next = text.index(after: index)
+                    index = roundingUp ? next : text.index(before: next)
+                }
+                return AttributedString.Index(index, within: attributedString)
             }
 
             var ranges: [Range<AttributedString.Index>] = []
             ranges.reserveCapacity(highlights.count)
             for highlight in highlights {
                 guard
-                    let lowerBound =
-                        attributedIndices[highlight.range.location],
-                    let upperBound =
-                        attributedIndices[highlight.range.upperBound]
+                    let lowerBound = attributedIndex(
+                        highlight.range.location,
+                        roundingUp: false
+                    ),
+                    let upperBound = attributedIndex(
+                        highlight.range.upperBound,
+                        roundingUp: true
+                    )
                 else {
                     throw HighlightRenderingError.invalidUTF16Boundary(
                         highlight.range

@@ -276,6 +276,9 @@ private struct JSONParser {
                 runStart = offset
                 continue
             }
+            if byte < 0x20 {
+                throw error("Unescaped control character in string.")
+            }
             offset += 1
         }
         throw error("Unterminated string.")

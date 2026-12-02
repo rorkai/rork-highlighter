@@ -96,7 +96,7 @@ struct HighlighterTests {
 
     /// Confirms a grammar that is not a TextMate grammar is rejected with
     /// the language it belongs to.
-    @Test(arguments: [#"{"patterns":[]}"#, "[]", "{"])
+    @Test(arguments: [#"{"patterns":[]}"#, "[]", "{", "{\"scopeName\":\"source.a\nb\"}"])
     func rejectsInvalidGrammar(_ json: String) {
         do {
             _ = try HighlightLanguage(
@@ -112,6 +112,62 @@ struct HighlighterTests {
             }
             #expect(language == LanguageID("demo"))
         }
+    }
+
+    /// Confirms an embedded grammar cannot take the scope of the language's
+    /// own grammar.
+    @Test
+    func rejectsDuplicateScopes() {
+        #expect(throws: HighlighterError.self) {
+            try HighlightLanguage(
+                id: LanguageID("demo"),
+                displayName: "Demo",
+                grammar: Data(Self.demoGrammar.utf8),
+                embeddedGrammars: [Data(Self.demoGrammar.utf8)]
+            )
+        }
+    }
+
+    /// Confirms a capture with a group number past any pattern's groups is
+    /// ignored, and a capture that includes its own rule is tokenized again
+    /// only once, so neither crashes.
+    ///
+    /// - Throws: An error when the grammar does not compile.
+    @Test
+    func survivesHostileCaptures() throws {
+        let grammar = #"""
+            {
+              "scopeName": "source.hostile",
+              "patterns": [
+                {
+                  "match": "(y)",
+                  "captures": { "9223372036854775807": { "name": "keyword.never" } },
+                  "name": "string.y"
+                },
+                {
+                  "match": "(x)",
+                  "captures": {
+                    "1": { "name": "keyword.x", "patterns": [{ "include": "$self" }] }
+                  }
+                }
+              ]
+            }
+            """#
+        let language = try HighlightLanguage(
+            id: LanguageID("hostile"),
+            displayName: "Hostile",
+            grammar: Data(grammar.utf8)
+        )
+        let highlighter = Highlighter(catalog: try LanguageCatalog(languages: [language]))
+
+        let snapshot = try highlighter.highlight("x y", as: LanguageID("hostile"))
+
+        #expect(
+            snapshot.highlights == [
+                HighlightSpan(scope: "keyword", range: UTF16Range(location: 0, length: 1)),
+                HighlightSpan(scope: "string", range: UTF16Range(location: 2, length: 1)),
+            ]
+        )
     }
 
     /// Confirms public ranges use Foundation-compatible UTF-16 offsets.

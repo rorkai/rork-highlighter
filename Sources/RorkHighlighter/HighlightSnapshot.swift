@@ -16,8 +16,9 @@ public struct HighlightSnapshot: Hashable, Sendable {
     /// settled.
     ///
     /// Each line's highlights depend only on its own text and the lines
-    /// before it, so appending source can change only the last line. The
-    /// boundary is the start of that line, and highlights before it stay the
+    /// before it, so appending source can change only the last line, and the
+    /// line before it when that one ends in a lone carriage return. The
+    /// boundary is the start of those lines, and highlights before it stay the
     /// same however a streamed document continues. Highlighter-produced
     /// snapshots always carry a value. The value is `nil` when a snapshot was
     /// assembled by hand, and it stays out of snapshot equality like other
@@ -96,7 +97,7 @@ public struct HighlightSnapshot: Hashable, Sendable {
             utf16.startIndex,
             offsetBy: clamped
         )
-        guard String.Index(candidate, within: text) == nil else {
+        guard String.Index(candidate, within: text.unicodeScalars) == nil else {
             return clamped
         }
         return clamped - 1

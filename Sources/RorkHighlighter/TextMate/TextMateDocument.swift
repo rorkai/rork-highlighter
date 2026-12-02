@@ -21,6 +21,11 @@ struct TextMateDocument: Sendable {
 
         /// Holds the state the next line starts from.
         let state: StateStack
+
+        /// Records whether the line ends in a carriage return with no line
+        /// feed after it, which appended text could still join to a line
+        /// feed.
+        let endsInLoneCarriageReturn: Bool
     }
 
     /// Names one run of a line in UTF-16 code units.
@@ -109,10 +114,15 @@ struct TextMateDocument: Sendable {
     /// Holds the length of the leading text whose highlights cannot change
     /// when text is appended.
     ///
-    /// Appending text changes only the last line, so every line before it is
-    /// settled.
+    /// Appending text changes only the last line, and the line before it
+    /// when that line ends in a lone carriage return that an appended line
+    /// feed would join. Every line before those is settled.
     var stableUTF16Length: Int {
-        utf16Length - (lines.last?.utf16Length ?? 0)
+        var unsettled = lines.last?.utf16Length ?? 0
+        if lines.count > 1, lines[lines.count - 2].endsInLoneCarriageReturn {
+            unsettled += lines[lines.count - 2].utf16Length
+        }
+        return utf16Length - unsettled
     }
 
     /// Replaces a range of the text and tokenizes the lines it can change.
@@ -329,7 +339,9 @@ private struct LineTokenizer {
             utf8Length: end - start,
             utf16Length: UTF16Cursor.utf16Count(of: bytes[start..<end]),
             spans: spans,
-            state: tokenization.state
+            state: tokenization.state,
+            endsInLoneCarriageReturn: end - contentEnd == 1
+                && bytes[contentEnd] == UInt8(ascii: "\r")
         )
     }
 

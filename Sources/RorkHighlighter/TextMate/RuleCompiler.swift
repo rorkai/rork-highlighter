@@ -396,18 +396,18 @@ struct RuleCompiler {
     ///   - captures: The raw captures, or `nil` when the key is absent.
     ///   - instance: The grammar copy the captures belong to.
     ///   - repository: The repository capture patterns resolve against.
-    /// - Returns: One optional rule per group up to the highest group named.
+    /// - Returns: The rules by ascending group. A grammar can name any group
+    ///   number, so the rules are kept sparse rather than one per group.
     /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     private mutating func compileCaptures(
         _ captures: RawCaptures?,
         _ instance: GrammarInstance,
         _ repository: Repository
-    ) throws(TextMateError) -> [Rule?] {
+    ) throws(TextMateError) -> [(group: Int, rule: Rule)] {
         guard let captures else {
             return []
         }
-        let highestGroup = captures.entries.map(\.group).max() ?? 0
-        var result = [Rule?](repeating: nil, count: highestGroup + 1)
+        var result: [Int: Rule] = [:]
         for (group, raw) in captures.entries {
             var retokenizeRuleID = 0
             if raw.patterns != nil {
@@ -427,7 +427,7 @@ struct RuleCompiler {
             rules.append(rule)
             result[group] = rule
         }
-        return result
+        return result.map { (group: $0.key, rule: $0.value) }.sorted { $0.group < $1.group }
     }
 
     /// Resolves and compiles a list of nested patterns.

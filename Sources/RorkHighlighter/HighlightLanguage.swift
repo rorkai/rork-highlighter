@@ -40,8 +40,9 @@ public struct HighlightLanguage: Identifiable, Sendable {
     ///   - grammar: The language's TextMate grammar as JSON.
     ///   - embeddedGrammars: The TextMate grammars the language's grammar
     ///     includes, as JSON.
-    /// - Throws: ``HighlighterError`` when the identifier is empty or a
-    ///   grammar is not a valid TextMate grammar.
+    /// - Throws: ``HighlighterError`` when the identifier is empty, a
+    ///   grammar is not a valid TextMate grammar, or two grammars share a
+    ///   scope name.
     public init(
         id: LanguageID,
         displayName: String,
@@ -58,8 +59,15 @@ public struct HighlightLanguage: Identifiable, Sendable {
         do throws(TextMateError) {
             let root = try RawGrammar(json: grammar)
             var grammars = [root]
+            var scopeNames: Set<String> = [root.scopeName]
             for embedded in embeddedGrammars {
-                grammars.append(try RawGrammar(json: embedded))
+                let raw = try RawGrammar(json: embedded)
+                guard scopeNames.insert(raw.scopeName).inserted else {
+                    throw TextMateError.invalidGrammar(
+                        "Two grammars share the scope \(raw.scopeName)."
+                    )
+                }
+                grammars.append(raw)
             }
             compiled = try TextMateGrammar(
                 scopeName: root.scopeName,

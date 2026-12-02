@@ -19,7 +19,17 @@ release.
   the base color.
 - Spans produced by the highlighter no longer overlap.
 - `HighlightSnapshot.stableUTF16Length` is now the start of the last line,
-  because appending text can change only that line.
+  because appending text can change only that line. When the line before it
+  ends in a lone carriage return, the boundary moves to that line's start,
+  since an appended line feed joins the two.
+- Lines end at a line feed, a carriage return, both together, U+0085, U+2028,
+  or U+2029, as they do in TextKit.
+- Edits and highlight ranges need only Unicode scalar boundaries, not
+  character boundaries. `attributedString(theme:font:)` widens a range that
+  ends inside a character, such as a letter without its combining accent, to
+  the whole character instead of throwing.
+- A custom language whose embedded grammar shares a scope name with another
+  of its grammars now throws `HighlighterError.invalidGrammar`.
 - `HighlightSession` tokenizes again from the first edited line until a line
   ends in its previous state, and `HighlightUpdate.invalidatedRanges` reports
   those lines.

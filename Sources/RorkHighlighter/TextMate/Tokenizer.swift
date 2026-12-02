@@ -110,6 +110,8 @@ extension TextMateGrammar {
     ///   - sink: Collects the tokens.
     ///   - checkWhileConditions: Whether open `begin`/`while` regions must
     ///     first confirm that they continue on this line.
+    ///   - retokenizing: The captures being tokenized again around this
+    ///     call, which must not repeat.
     /// - Returns: The open regions at the end.
     /// - Throws: ``TextMateError/invalidPattern(pattern:message:)`` when a
     ///   pattern does not compile.
@@ -119,7 +121,8 @@ extension TextMateGrammar {
         linePosition: Int,
         stack: StateStack,
         sink: inout TokenSink,
-        checkWhileConditions: Bool
+        checkWhileConditions: Bool,
+        retokenizing: [CaptureKey] = []
     ) throws(TextMateError) -> StateStack {
         let lineLength = line.bytes.count
         var isFirstLine = isFirstLine
@@ -164,6 +167,7 @@ extension TextMateGrammar {
                 stack = stack.replacingContentNameScopes(stack.nameScopes)
                 try handleCaptures(
                     line,
+                    retokenizing: retokenizing,
                     isFirstLine: isFirstLine,
                     stack: stack,
                     sink: &sink,
@@ -202,6 +206,7 @@ extension TextMateGrammar {
                 case .beginEnd, .beginWhile:
                     try handleCaptures(
                         line,
+                        retokenizing: retokenizing,
                         isFirstLine: isFirstLine,
                         stack: stack,
                         sink: &sink,
@@ -230,6 +235,7 @@ extension TextMateGrammar {
                 case .match, .includeOnly, .capture:
                     try handleCaptures(
                         line,
+                        retokenizing: retokenizing,
                         isFirstLine: isFirstLine,
                         stack: stack,
                         sink: &sink,
@@ -405,33 +411,38 @@ extension TextMateGrammar {
     ///
     /// - Parameters:
     ///   - line: The text the match was found in.
+    ///   - retokenizing: The captures being tokenized again around this
+    ///     call. A capture already among them is not tokenized again, because
+    ///     a capture that includes its own rule would repeat forever on the
+    ///     same text, where vscode-textmate 9.4.0 overflows its stack
+    ///     (2026-12-02).
     ///   - isFirstLine: Whether `\A` may match.
     ///   - stack: The open regions, including the matched rule.
     ///   - sink: Collects the tokens.
-    ///   - rules: The capture rules, indexed by group.
+    ///   - rules: The capture rules by ascending group.
     ///   - captures: The match and its groups.
     /// - Throws: ``TextMateError/invalidPattern(pattern:message:)`` when a
     ///   pattern does not compile.
     private func handleCaptures(
         _ line: ScannerSubject,
+        retokenizing: [CaptureKey] = [],
         isFirstLine: Bool,
         stack: StateStack,
         sink: inout TokenSink,
-        rules: [Rule?],
+        rules: [(group: Int, rule: Rule)],
         captures: [CaptureRange]
     ) throws(TextMateError) {
         guard !rules.isEmpty else {
             return
         }
-        let count = min(rules.count, captures.count)
         let maxEnd = captures[0].end
         var open: [(scopes: ScopeStack, end: Int)] = []
 
-        for index in 0..<count {
-            guard let captureRule = rules[index] else {
-                continue
+        for (group, captureRule) in rules {
+            guard group < captures.count else {
+                break
             }
-            let capture = captures[index]
+            let capture = captures[group]
             if capture.length == 0 {
                 continue
             }
@@ -445,7 +456,12 @@ extension TextMateGrammar {
             }
             sink.produce(open.last?.scopes ?? stack.contentNameScopes, end: capture.start)
 
-            if captureRule.retokenizeRuleID != 0 {
+            let key = CaptureKey(
+                ruleID: captureRule.retokenizeRuleID,
+                start: capture.start,
+                end: capture.end
+            )
+            if captureRule.retokenizeRuleID != 0, !retokenizing.contains(key) {
                 let name = captureRule.name?.resolve(in: line.bytes, captures: captures)
                 let nameScopes = stack.contentNameScopes.pushing(name)
                 let contentName = captureRule.contentName?.resolve(
@@ -467,7 +483,8 @@ extension TextMateGrammar {
                     linePosition: capture.start,
                     stack: capturedStack,
                     sink: &sink,
-                    checkWhileConditions: false
+                    checkWhileConditions: false,
+                    retokenizing: retokenizing + [key]
                 )
                 continue
             }
@@ -482,6 +499,18 @@ extension TextMateGrammar {
             sink.produce(last.scopes, end: last.end)
         }
     }
+}
+
+/// Names a capture that is being tokenized again with its own patterns.
+private struct CaptureKey: Equatable {
+    /// Identifies the rule whose patterns tokenize the capture.
+    let ruleID: Int
+
+    /// Holds the UTF-8 offset where the capture starts.
+    let start: Int
+
+    /// Holds the UTF-8 offset where the capture ends.
+    let end: Int
 }
 
 /// Collects a line's tokens as the tokenizer reaches each boundary.

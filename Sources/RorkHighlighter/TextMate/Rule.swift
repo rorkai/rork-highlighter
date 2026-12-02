@@ -41,11 +41,11 @@ final class Rule: Sendable {
     /// Holds the `end` or `while` pattern.
     let closingPattern: RegexSource?
 
-    /// Holds the captures of `match` or `begin`, indexed by group.
-    let captures: [Rule?]
+    /// Holds the captures of `match` or `begin` by ascending group.
+    let captures: [(group: Int, rule: Rule)]
 
-    /// Holds the captures of `end` or `while`, indexed by group.
-    let closingCaptures: [Rule?]
+    /// Holds the captures of `end` or `while` by ascending group.
+    let closingCaptures: [(group: Int, rule: Rule)]
 
     /// Holds the nested rules in priority order.
     let patterns: [Int]
@@ -81,8 +81,8 @@ final class Rule: Sendable {
         contentName: ScopeNameTemplate? = nil,
         pattern: RegexSource? = nil,
         closingPattern: RegexSource? = nil,
-        captures: [Rule?] = [],
-        closingCaptures: [Rule?] = [],
+        captures: [(group: Int, rule: Rule)] = [],
+        closingCaptures: [(group: Int, rule: Rule)] = [],
         patterns: [Int] = [],
         hasMissingPatterns: Bool = false,
         applyEndPatternLast: Bool = false,

@@ -144,10 +144,15 @@ def target_object_bytes(scratch_path: Path, target: str) -> int:
 
 
 def resource_bundle_bytes(binary_directory: Path) -> int:
-    """Returns the size of Rork Highlighter resource bundles beside a probe."""
+    """Returns the size of Rork Highlighter resource bundles beside a probe.
+
+    SwiftPM names the bundle directory with `.bundle` on Apple platforms and
+    `.resources` on Linux.
+    """
     return sum(
         measure_files(path).byte_count
-        for path in binary_directory.glob("*RorkHighlighter*.bundle")
+        for pattern in ("*RorkHighlighter*.bundle", "*RorkHighlighter*.resources")
+        for path in binary_directory.glob(pattern)
         if path.is_dir()
     )
 
