@@ -1,0 +1,50 @@
+{
+  "name": "Parity",
+  "scopeName": "source.parity",
+  "patterns": [
+    {
+      "begin": "^<<<(.+)$",
+      "end": "(?x)^\\1$",
+      "name": "string.unquoted.extended-end.parity"
+    },
+    {
+      "begin": "^>>>(.+)$",
+      "while": "(?x)^\\1",
+      "name": "markup.quote.extended-while.parity"
+    },
+    {
+      "begin": "^~~(.+)$",
+      "end": "^\\1$",
+      "name": "string.unquoted.delimited.parity"
+    },
+    {
+      "begin": "^##(.)$",
+      "end": "^\\9223372036854775808$",
+      "name": "string.unquoted.oversized-reference.parity"
+    },
+    {
+      "match": "(big)",
+      "name": "constant.other.big.$9223372036854775808.parity"
+    },
+    {
+      "begin": "\\[",
+      "end": "\\]",
+      "name": "1.a 2.b"
+    },
+    { "include": "source.parity-embedded#" }
+  ],
+  "injections": {
+    "L:source.parity": {
+      "patterns": [{ "match": "DUP", "name": "keyword.first.parity" }]
+    },
+    "2": {
+      "patterns": [{ "match": "Z", "name": "keyword.two.parity" }]
+    },
+    "1": {
+      "patterns": [{ "match": "Z", "name": "keyword.one.parity" }]
+    },
+    "L:source.parity": {
+      "patterns": [{ "match": "DUP", "name": "keyword.last.parity" }]
+    }
+  }
+}
