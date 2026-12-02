@@ -13,8 +13,9 @@ and internal declarations. The comment should explain purpose, ownership, units,
 or a non-obvious constraint. It should not restate the declaration.
 
 Every declaration in an authored C header requires consecutive `///` lines.
-Generated parser sources and their support headers remain byte-for-byte
-upstream files and are exempt from project documentation rules.
+Generated parser sources, their support headers, and the vendored Oniguruma
+sources remain byte-for-byte upstream files and are exempt from project
+documentation rules.
 
 Documentation uses complete prose. Avoid label-and-fragment colon patterns,
 semicolon-joined clauses, and em dashes.
@@ -40,6 +41,19 @@ make vendor-languages
 The generated lock stores a SHA-256 digest for every parser, support header,
 query, license, and generated interface. `make check` verifies those bytes
 without accessing the network.
+
+## Regular expression engine
+
+`Sources/COniguruma` vendors a pinned Oniguruma release for TextMate grammar
+patterns. Update it only through the vendoring script, which downloads the
+release archive, checks its published SHA-256 digest, and records every copied
+file in `Oniguruma.lock.json`:
+
+```bash
+make vendor-oniguruma
+```
+
+`make check` verifies those bytes without accessing the network.
 
 ## Validation
 

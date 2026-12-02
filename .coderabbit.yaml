@@ -1,6 +1,10 @@
 reviews:
   path_filters:
     - "!LanguagePack.lock.json"
+    - "!Oniguruma.lock.json"
+    - "!Sources/COniguruma/COPYING"
+    - "!Sources/COniguruma/include/oniguruma.h"
+    - "!Sources/COniguruma/src/**"
     - "!Sources/CRorkHighlighterParsers/languages/**"
     - "!Sources/RorkHighlighter/BundledLanguages.generated.swift"
     - "!Sources/RorkHighlighter/Resources/Languages/**"

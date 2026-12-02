@@ -17,10 +17,31 @@ private let parserTarget: Target = .target(
     publicHeadersPath: "include"
 )
 
+/// Defines the internal Clang target containing the vendored Oniguruma
+/// regular expression library and its Swift-facing wrappers.
+private let onigurumaTarget: Target = .target(
+    name: "COniguruma",
+    path: "Sources/COniguruma",
+    exclude: [
+        "COPYING",
+        "src/unicode_egcb_data.c",
+        "src/unicode_fold_data.c",
+        "src/unicode_property_data.c",
+        "src/unicode_property_data_posix.c",
+        "src/unicode_wb_data.c",
+    ],
+    sources: ["src", "wrappers"],
+    publicHeadersPath: "include",
+    cSettings: [
+        .headerSearchPath("src")
+    ]
+)
+
 /// Defines the public highlighting library and its package dependencies.
 private let rorkHighlighterTarget: Target = .target(
     name: "RorkHighlighter",
     dependencies: [
+        "COniguruma",
         "CRorkHighlighterParsers",
         .product(
             name: "SwiftTreeSitter",
@@ -48,8 +69,8 @@ private let rorkHighlighterTestsTarget: Target = .testTarget(
     ]
 )
 
-/// Defines the Swift library, its bundled parser target, and its validation
-/// tests.
+/// Defines the Swift library, its bundled parser and regular expression
+/// targets, and its validation tests.
 let package = Package(
     name: "rork-highlighter",
     platforms: [
@@ -74,6 +95,7 @@ let package = Package(
         )
     ],
     targets: [
+        onigurumaTarget,
         parserTarget,
         rorkHighlighterTarget,
         rorkHighlighterTestsTarget,

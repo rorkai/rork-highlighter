@@ -20,7 +20,8 @@ Comments explain design intent and non-obvious constraints instead of repeating
 the implementation.
 
 Keep mutable Tree-sitter objects inside an actor or another explicitly
-serialized owner. Values that cross concurrency boundaries must conform to
+serialized owner. Oniguruma objects stay behind a lock inside the type that
+owns them. Values that cross concurrency boundaries must conform to
 `Sendable` honestly.
 
 ## Package structure
@@ -31,6 +32,11 @@ Use `Package.swift` as the source of truth. Do not commit `.build`,
 Keep public Swift code under `Sources/RorkHighlighter`. Keep generated language
 parser sources under the internal `CRorkHighlighterParsers` target. A language
 parser and its query files must come from compatible pinned upstream revisions.
+
+Keep the Oniguruma regular expression library under the internal `COniguruma`
+target. Its upstream files keep their bytes and are recorded in
+`Oniguruma.lock.json`. Run `make vendor-oniguruma` to change the pinned
+release instead of editing them.
 
 Every declaration in an authored C header requires consecutive `///`
 documentation lines. Generated and vendored C sources keep their upstream bytes
