@@ -1,0 +1,12 @@
+import Foundation
+
+/* A block comment
+   that spans lines */
+struct Shelf {
+    let title = "Shelf"
+    let notes = """
+        first line
+        second line
+        """
+    func count() -> Int { 42 } // trailing
+}
