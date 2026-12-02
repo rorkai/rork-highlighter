@@ -1,0 +1,60 @@
+import type { Readable } from "node:stream";
+import { EventEmitter } from "node:events";
+
+export interface Item {
+  readonly id: string;
+  name: string;
+  count?: number;
+  tags: ReadonlyArray<string>;
+}
+
+export type Event =
+  | { kind: "added"; item: Item }
+  | { kind: "cleared" };
+
+type Keys<T> = { [K in keyof T]-?: T[K] extends Function ? never : K }[keyof T];
+
+declare module "shelf" {
+  export const version: string;
+}
+
+namespace Limits {
+  export const MAX = 0x40 as const;
+}
+
+export abstract class Store<T extends Item> extends EventEmitter implements AsyncIterable<T> {
+  protected items = new Map<string, T>();
+  #revision = 0n;
+
+  constructor(private readonly limit: number = Limits.MAX) {
+    super();
+  }
+
+  abstract persist(stream: Readable): Promise<void>;
+
+  add(item: T): this {
+    if (this.items.size >= this.limit) {
+      throw new RangeError(`Store is full at ${this.items.size}`);
+    }
+    this.items.set(item.id, item);
+    this.#revision++;
+    this.emit("change", { kind: "added", item } satisfies Event);
+    return this;
+  }
+
+  async *[Symbol.asyncIterator](): AsyncIterator<T> {
+    for (const item of this.items.values()) yield item;
+  }
+}
+
+function isItem(value: unknown): value is Item {
+  return typeof value === "object" && value !== null && "id" in value;
+}
+
+export const total = (items: Item[]): number => items.reduce((sum, { count = 0 }) => sum + count, 0);
+const keys: Keys<Item>[] = ["id", "name"];
+let maybe: string | undefined = undefined;
+maybe ??= keys.join(",");
+@sealed
+class Sealed {}
+function sealed(constructor: Function) { Object.seal(constructor); }

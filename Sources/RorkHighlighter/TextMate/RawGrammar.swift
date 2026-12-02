@@ -321,4 +321,7 @@ enum TextMateError: Error, Equatable, Sendable {
 
     /// A grammar pattern could not be compiled.
     case invalidPattern(pattern: String, message: String)
+
+    /// The grammar pack resource is missing or malformed.
+    case invalidPack(String)
 }

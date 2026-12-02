@@ -1,0 +1,60 @@
+package org.example.shelf;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+/**
+ * Keeps items on a shelf.
+ *
+ * @param <T> the item type
+ */
+public final class Shelf<T extends Comparable<T>> implements Iterable<T> {
+    private static final int LIMIT = 0x40;
+    private final List<T> items = new ArrayList<>();
+
+    @SafeVarargs
+    public Shelf(T... initial) {
+        for (T item : initial) {
+            add(item);
+        }
+    }
+
+    public boolean add(T item) {
+        if (items.size() >= LIMIT) {
+            throw new IllegalStateException("Shelf is full: " + items.size());
+        }
+        return items.add(item);
+    }
+
+    public Optional<T> first(Predicate<? super T> matches) {
+        return items.stream().filter(matches).sorted().findFirst();
+    }
+
+    @Override
+    public java.util.Iterator<T> iterator() {
+        return items.iterator();
+    }
+
+    record Entry(String name, int count) {}
+
+    sealed interface Kind permits Fruit, Other {}
+    final class Fruit implements Kind {}
+    non-sealed class Other implements Kind {}
+
+    public static void main(String[] args) throws Exception {
+        var shelf = new Shelf<>("pears", "apples");
+        char initial = 'a';
+        double ratio = 2.5e-3d;
+        long big = 1_000_000L;
+        String text = """
+            A text block with "quotes"
+            """;
+        switch (args.length) {
+            case 0 -> System.out.println(shelf.first(s -> s.charAt(0) == initial));
+            default -> System.err.printf("%d args%n", args.length);
+        }
+        // done
+    }
+}

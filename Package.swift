@@ -37,12 +37,22 @@ private let onigurumaTarget: Target = .target(
     ]
 )
 
+/// Defines the system zlib module that inflates the TextMate grammar pack.
+private let zlibTarget: Target = .systemLibrary(
+    name: "CZlib",
+    path: "Sources/CZlib",
+    providers: [
+        .apt(["zlib1g-dev"])
+    ]
+)
+
 /// Defines the public highlighting library and its package dependencies.
 private let rorkHighlighterTarget: Target = .target(
     name: "RorkHighlighter",
     dependencies: [
         "COniguruma",
         "CRorkHighlighterParsers",
+        "CZlib",
         .product(
             name: "SwiftTreeSitter",
             package: "swift-tree-sitter"
@@ -53,7 +63,8 @@ private let rorkHighlighterTarget: Target = .target(
         ),
     ],
     resources: [
-        .copy("Resources/Languages")
+        .copy("Resources/Languages"),
+        .copy("Resources/TextMate"),
     ]
 )
 
@@ -98,6 +109,7 @@ let package = Package(
     targets: [
         onigurumaTarget,
         parserTarget,
+        zlibTarget,
         rorkHighlighterTarget,
         rorkHighlighterTestsTarget,
     ],

@@ -1,61 +1,38 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import oniguruma from "vscode-oniguruma";
 import textmate from "vscode-textmate";
+import {
+  grammarPackageDirectory,
+  loadPackModel,
+  noticeSections,
+  repositoryRoot,
+  toolDirectory,
+} from "./pack-model.mjs";
 
 /**
- * The tool's own directory locates its pinned dependencies.
+ * The test fixtures live beside the Swift tests that read them.
  */
-const toolDirectory = dirname(fileURLToPath(import.meta.url));
+const fixtureRoot = join(repositoryRoot, "Tests", "RorkHighlighterTests", "Fixtures");
 
 /**
- * The repository root anchors the default fixture directory.
+ * The fixtures that exercise the tokenizer with chosen grammars.
  */
-const repositoryRoot = resolve(toolDirectory, "..", "..");
+const tokenizerFixtureDirectory = join(fixtureRoot, "TextMate");
 
 /**
- * The fixture directory may be overridden by passing it as the only argument.
+ * The fixtures that exercise every language in the grammar pack.
  */
-const fixtureDirectory = resolve(
-  process.argv[2] ?? join(repositoryRoot, "Tests", "RorkHighlighterTests", "Fixtures", "TextMate"),
-);
+const packFixtureDirectory = join(fixtureRoot, "TextMatePack");
 
 /**
- * The tm-grammars package holds the published grammars and their notices.
- */
-const grammarPackageDirectory = join(toolDirectory, "node_modules", "tm-grammars");
-
-/**
- * Describes the fixture manifest.
+ * Describes a grammar the reference registry can load.
  *
- * @typedef {object} Manifest
- * @property {number} schemaVersion This identifies the supported manifest format.
- * @property {string[]} packageGrammars These name tm-grammars files copied into the fixtures.
- * @property {ManifestCase[]} cases These pair a sample with the grammar that tokenizes it.
+ * @typedef {object} RegistryGrammar
+ * @property {string} path This names the grammar in error messages.
+ * @property {string} content This is the grammar's JSON text.
+ * @property {string[]} injectTo These are the scopes the grammar injects itself into.
  */
-
-/**
- * Describes one reference case.
- *
- * @typedef {object} ManifestCase
- * @property {string} name This names the reference file.
- * @property {string} scopeName This is the root scope of the grammar to use.
- * @property {string} sample This is the sample path relative to the fixture directory.
- */
-
-/**
- * Reads and validates the manifest.
- *
- * @returns {Manifest} The parsed manifest.
- */
-function readManifest() {
-  const manifest = JSON.parse(readFileSync(join(fixtureDirectory, "manifest.json"), "utf8"));
-  if (manifest.schemaVersion !== 1) {
-    throw new Error(`Unsupported manifest schema ${manifest.schemaVersion}.`);
-  }
-  return manifest;
-}
 
 /**
  * Copies the named tm-grammars files unchanged and writes their notices.
@@ -63,7 +40,7 @@ function readManifest() {
  * @param {string[]} names The grammar names, such as `json`.
  */
 function copyPackageGrammars(names) {
-  const grammarDirectory = join(fixtureDirectory, "Grammars");
+  const grammarDirectory = join(tokenizerFixtureDirectory, "Grammars");
   mkdirSync(grammarDirectory, { recursive: true });
   const packageVersion = JSON.parse(
     readFileSync(join(grammarPackageDirectory, "package.json"), "utf8"),
@@ -90,34 +67,13 @@ function copyPackageGrammars(names) {
 }
 
 /**
- * Splits the tm-grammars notice into one section per license.
+ * Loads every grammar in the tokenizer fixtures by scope name, in file name
+ * order.
  *
- * @returns {{ files: string[], text: string }[]} The sections with the files each covers.
+ * @returns {Map<string, RegistryGrammar>} The grammars.
  */
-function noticeSections() {
-  const notice = readFileSync(join(grammarPackageDirectory, "NOTICE"), "utf8");
-  return notice
-    .split(/^=+$/m)
-    .slice(1)
-    .map((block) => {
-      const text = block.trim();
-      const filesLine = text.split("\n").find((line) => line.startsWith("Files:")) ?? "";
-      const files = filesLine
-        .slice("Files:".length)
-        .split(",")
-        .map((file) => file.trim())
-        .filter(Boolean);
-      return { files, text };
-    });
-}
-
-/**
- * Loads every grammar in the fixture directory by scope name.
- *
- * @returns {Map<string, { path: string, content: string, injectTo: string[] }>} The grammars.
- */
-function loadGrammars() {
-  const grammarDirectory = join(fixtureDirectory, "Grammars");
+function loadFixtureGrammars() {
+  const grammarDirectory = join(tokenizerFixtureDirectory, "Grammars");
   const grammars = new Map();
   for (const fileName of readdirSync(grammarDirectory).sort()) {
     if (!fileName.endsWith(".json")) {
@@ -132,19 +88,27 @@ function loadGrammars() {
 }
 
 /**
- * Creates a registry that resolves grammars and injections the way Shiki does.
+ * Loads the Oniguruma WebAssembly module once.
  *
- * Shiki injects a grammar into every scope whose dotted prefix the grammar
- * lists in `injectTo`, so the fixtures follow the same rule.
- *
- * @param {Map<string, { path: string, content: string, injectTo: string[] }>} grammars The grammars by scope.
- * @returns {Promise<import("vscode-textmate").Registry>} The registry.
+ * @returns {Promise<void>} Resolves when the module is ready.
  */
-async function createRegistry(grammars) {
+async function loadOniguruma() {
   const wasm = readFileSync(
     join(toolDirectory, "node_modules", "vscode-oniguruma", "release", "onig.wasm"),
   );
   await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength));
+}
+
+/**
+ * Creates a registry that resolves grammars and injections the way Shiki does.
+ *
+ * Shiki injects a grammar into every scope whose dotted prefix the grammar
+ * lists in `injectTo`, considering only the grammars it loaded.
+ *
+ * @param {Map<string, RegistryGrammar>} grammars The loadable grammars by scope, in priority order.
+ * @returns {import("vscode-textmate").Registry} The registry.
+ */
+function createRegistry(grammars) {
   return new textmate.Registry({
     onigLib: Promise.resolve({
       createOnigScanner: (patterns) => new oniguruma.OnigScanner(patterns),
@@ -182,53 +146,96 @@ function utf8Offset(line, offset) {
 }
 
 /**
- * Tokenizes a sample and returns one token list per line.
+ * Tokenizes a sample and writes its reference tokens.
  *
  * Offsets are UTF-8 because the Swift engine searches UTF-8, and each end is
  * clipped to the line because the tokenizer appends a newline.
  *
- * @param {import("vscode-textmate").IGrammar} grammar The compiled grammar.
- * @param {string} text The sample text.
- * @returns {[number, number, string[]][][]} The tokens of each line.
+ * @param {import("vscode-textmate").Registry} registry The registry to load the grammar from.
+ * @param {string} scopeName The root scope of the grammar.
+ * @param {string} samplePath The sample to tokenize.
+ * @param {string} referencePath The reference file to write.
+ * @returns {Promise<number>} The number of tokens written.
  */
-function tokenize(grammar, text) {
+async function writeReference(registry, scopeName, samplePath, referencePath) {
+  const grammar = await registry.loadGrammar(scopeName);
+  if (!grammar) {
+    throw new Error(`No grammar is registered for ${scopeName}.`);
+  }
   let state = textmate.INITIAL;
-  return text.split("\n").map((rawLine) => {
-    const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
-    const result = grammar.tokenizeLine(line, state);
-    state = result.ruleStack;
-    return result.tokens.map((token) => [
-      utf8Offset(line, Math.min(token.startIndex, line.length)),
-      utf8Offset(line, Math.min(token.endIndex, line.length)),
-      token.scopes,
-    ]);
-  });
+  const lines = readFileSync(samplePath, "utf8")
+    .split("\n")
+    .map((rawLine) => {
+      const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
+      const result = grammar.tokenizeLine(line, state);
+      state = result.ruleStack;
+      return result.tokens.map((token) => [
+        utf8Offset(line, Math.min(token.startIndex, line.length)),
+        utf8Offset(line, Math.min(token.endIndex, line.length)),
+        token.scopes,
+      ]);
+    });
+  const body = lines.map((tokens) => `    ${JSON.stringify(tokens)}`).join(",\n");
+  mkdirSync(dirname(referencePath), { recursive: true });
+  writeFileSync(
+    referencePath,
+    `{\n  "scopeName": ${JSON.stringify(scopeName)},\n  "lines": [\n${body}\n  ]\n}\n`,
+  );
+  return lines.reduce((total, tokens) => total + tokens.length, 0);
 }
 
 /**
- * Writes the reference tokens of every manifest case.
+ * Writes the references of the tokenizer fixtures named in their manifest.
  */
-async function main() {
-  const manifest = readManifest();
+async function generateTokenizerReferences() {
+  const manifest = JSON.parse(
+    readFileSync(join(tokenizerFixtureDirectory, "manifest.json"), "utf8"),
+  );
+  if (manifest.schemaVersion !== 1) {
+    throw new Error(`Unsupported manifest schema ${manifest.schemaVersion}.`);
+  }
   copyPackageGrammars(manifest.packageGrammars);
-  const grammars = loadGrammars();
-  const registry = await createRegistry(grammars);
-  const referenceDirectory = join(fixtureDirectory, "References");
-  mkdirSync(referenceDirectory, { recursive: true });
+  const registry = createRegistry(loadFixtureGrammars());
   for (const entry of manifest.cases) {
-    const grammar = await registry.loadGrammar(entry.scopeName);
-    if (!grammar) {
-      throw new Error(`No grammar is registered for ${entry.scopeName}.`);
-    }
-    const text = readFileSync(join(fixtureDirectory, entry.sample), "utf8");
-    const lines = tokenize(grammar, text);
-    const body = lines.map((tokens) => `    ${JSON.stringify(tokens)}`).join(",\n");
-    writeFileSync(
-      join(referenceDirectory, `${entry.name}.json`),
-      `{\n  "scopeName": ${JSON.stringify(entry.scopeName)},\n  "lines": [\n${body}\n  ]\n}\n`,
+    const count = await writeReference(
+      registry,
+      entry.scopeName,
+      join(tokenizerFixtureDirectory, entry.sample),
+      join(tokenizerFixtureDirectory, "References", `${entry.name}.json`),
     );
-    console.log(`${basename(entry.sample)}: ${lines.length} lines`);
+    console.log(`${entry.name}: ${count} tokens`);
   }
 }
 
-await main();
+/**
+ * Writes a reference for every language in the grammar pack.
+ *
+ * Each language sees only the grammars in its closure, sorted by name, which
+ * is the order the Swift pack reader uses.
+ */
+async function generatePackReferences() {
+  const model = loadPackModel();
+  const grammarsByName = new Map(model.grammars.map((grammar) => [grammar.name, grammar]));
+  for (const language of model.languages) {
+    const visible = new Map();
+    for (const name of language.closure) {
+      const grammar = grammarsByName.get(name);
+      visible.set(grammar.scopeName, {
+        path: `${name}.json`,
+        content: grammar.bytes.toString("utf8"),
+        injectTo: grammar.injectTo,
+      });
+    }
+    const count = await writeReference(
+      createRegistry(visible),
+      grammarsByName.get(language.grammar).scopeName,
+      join(packFixtureDirectory, "Samples", `${language.id}.txt`),
+      join(packFixtureDirectory, "References", `${language.id}.json`),
+    );
+    console.log(`${language.id}: ${count} tokens`);
+  }
+}
+
+await loadOniguruma();
+await generateTokenizerReferences();
+await generatePackReferences();

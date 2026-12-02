@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shelf &amp; Items</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; }
+    .item:hover { color: #36f; }
+  </style>
+</head>
+<body class="page" data-theme='light'>
+  <!-- Main content -->
+  <header id="top"><h1>Shelf</h1></header>
+  <main>
+    <ul class="items">
+      <li class="item" hidden>Apples <span>&times;3</span></li>
+      <li class="item"><a href="/pears?count=2&sort=asc">Pears</a></li>
+    </ul>
+    <form action="/add" method="post">
+      <input type="text" name="name" required placeholder="Name">
+      <button type="submit" disabled>Add</button>
+    </form>
+    <img src="shelf.png" alt="A wooden shelf" width="320">
+  </main>
+  <script type="module">
+    import { render } from "./render.js";
+    const items = document.querySelectorAll(".item");
+    render(items, { animate: true, delay: 120 });
+  </script>
+</body>
+</html>

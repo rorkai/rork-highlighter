@@ -1,0 +1,50 @@
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace shelf {
+
+template <typename T>
+concept Countable = requires(T value) { value.count(); };
+
+class Item final {
+public:
+    explicit Item(std::string name, int count = 0) : name_{std::move(name)}, count_{count} {}
+    [[nodiscard]] int count() const noexcept { return count_; }
+    const std::string& name() const { return name_; }
+    virtual ~Item() = default;
+
+private:
+    std::string name_;
+    int count_;
+};
+
+template <Countable T>
+auto total(const std::vector<T>& values) -> long {
+    return std::accumulate(values.begin(), values.end(), 0L,
+                           [](long sum, const T& value) { return sum + value.count(); });
+}
+
+enum class Kind : unsigned char { Fruit, Vegetable, Other };
+
+constexpr double kRatio = 1.5e3;
+static_assert(sizeof(Kind) == 1, "Kind must stay small");
+
+}  // namespace shelf
+
+int main() {
+    using namespace shelf;
+    auto items = std::make_unique<std::vector<Item>>();
+    items->emplace_back("apples", 3);
+    items->push_back(Item{"pears"});
+    std::sort(items->begin(), items->end(),
+              [](const Item& a, const Item& b) { return a.count() < b.count(); });
+    for (const auto& item : *items) {
+        if (item.count() > 0) {
+            std::printf("%s: %d\n", item.name().c_str(), item.count());
+        }
+    }
+    const char* raw = R"(raw "string" here)";
+    return total(*items) > 0 ? 0 : 1;
+}

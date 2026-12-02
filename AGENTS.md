@@ -43,6 +43,11 @@ vscode-textmate token for token. Its tests compare against reference tokens
 that `make textmate-references` generates, and those files are never edited by
 hand.
 
+Bundled TextMate grammars come only from the pinned release named in
+`TextMateGrammars.json`. Run `make vendor-textmate-grammars` to rebuild the
+pack instead of editing `Grammars.pack`, its lock, or the licenses under
+`ThirdPartyLicenses/TextMate`.
+
 Every declaration in an authored C header requires consecutive `///`
 documentation lines. Generated and vendored C sources keep their upstream bytes
 and are exempt. Authored C translation units begin with consecutive `///`

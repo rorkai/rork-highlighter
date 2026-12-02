@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE shelf SYSTEM "shelf.dtd">
+<!-- A sample shelf document -->
+<shelf xmlns="https://example.com/shelf" xmlns:x="https://example.com/extra" version="2">
+  <item id="1" kind='fruit'>
+    <name>Apples &amp; pears</name>
+    <count>3</count>
+    <x:note>Fresh</x:note>
+  </item>
+  <item id="2" hidden="true"/>
+  <description><![CDATA[Raw <text> & symbols]]></description>
+  <?process instruction?>
+</shelf>

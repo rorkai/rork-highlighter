@@ -1,0 +1,23 @@
+---
+title: Shelf
+---
+
+import { Chart } from "../components/chart";
+export const meta = { draft: false };
+
+# {meta.draft ? "Draft" : "Shelf"}
+
+Some **bold** text and a <Chart data={[1, 2, 3]} height={120} />.
+
+<Callout type="note">
+  Items are counted *daily*.
+</Callout>
+
+```js
+export function count(items) {
+  return items.length;
+}
+```
+
+- A list item with `code`
+- Another one {1 + 1}

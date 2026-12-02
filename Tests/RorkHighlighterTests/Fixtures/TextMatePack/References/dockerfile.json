@@ -1,0 +1,25 @@
+{
+  "scopeName": "source.dockerfile",
+  "lines": [
+    [[0,1,["source.dockerfile","comment.line.number-sign.dockerfile","punctuation.definition.comment.dockerfile"]],[1,28,["source.dockerfile","comment.line.number-sign.dockerfile"]]],
+    [[0,4,["source.dockerfile","keyword.other.special-method.dockerfile"]],[4,20,["source.dockerfile"]],[20,22,["source.dockerfile","keyword.other.special-method.dockerfile"]],[22,28,["source.dockerfile"]]],
+    [[0,3,["source.dockerfile","keyword.other.special-method.dockerfile"]],[3,4,["source.dockerfile"]],[4,21,["source.dockerfile"]]],
+    [[0,3,["source.dockerfile","keyword.other.special-method.dockerfile"]],[3,4,["source.dockerfile"]],[4,25,["source.dockerfile"]]],
+    [[0,13,["source.dockerfile"]]],
+    [[0,7,["source.dockerfile","keyword.other.special-method.dockerfile"]],[7,8,["source.dockerfile"]],[8,12,["source.dockerfile"]]],
+    [[0,4,["source.dockerfile","keyword.other.special-method.dockerfile"]],[4,5,["source.dockerfile"]],[5,21,["source.dockerfile"]]],
+    [[0,3,["source.dockerfile","keyword.other.special-method.dockerfile"]],[3,4,["source.dockerfile"]],[4,48,["source.dockerfile"]]],
+    [[0,4,["source.dockerfile","keyword.other.special-method.dockerfile"]],[4,5,["source.dockerfile"]],[5,8,["source.dockerfile"]]],
+    [[0,3,["source.dockerfile","keyword.other.special-method.dockerfile"]],[3,4,["source.dockerfile"]],[4,17,["source.dockerfile"]]],
+    [[0,0,["source.dockerfile"]]],
+    [[0,4,["source.dockerfile","keyword.other.special-method.dockerfile"]],[4,5,["source.dockerfile"]],[5,22,["source.dockerfile"]]],
+    [[0,5,["source.dockerfile","keyword.other.special-method.dockerfile"]],[5,6,["source.dockerfile"]],[6,39,["source.dockerfile"]],[39,40,["source.dockerfile","string.quoted.double.dockerfile"]],[40,54,["source.dockerfile","string.quoted.double.dockerfile"]],[54,55,["source.dockerfile","string.quoted.double.dockerfile"]]],
+    [[0,4,["source.dockerfile","keyword.other.special-method.dockerfile"]],[4,5,["source.dockerfile"]],[5,49,["source.dockerfile"]]],
+    [[0,6,["source.dockerfile","keyword.other.special-method.dockerfile"]],[6,7,["source.dockerfile"]],[7,11,["source.dockerfile"]]],
+    [[0,11,["source.dockerfile","keyword.other.special-method.dockerfile"]],[11,12,["source.dockerfile"]],[12,73,["source.dockerfile"]]],
+    [[0,4,["source.dockerfile","keyword.other.special-method.dockerfile"]],[4,5,["source.dockerfile"]],[5,10,["source.dockerfile"]]],
+    [[0,10,["source.dockerfile","keyword.other.special-method.dockerfile"]],[10,11,["source.dockerfile"]],[11,12,["source.dockerfile"]],[12,13,["source.dockerfile","string.quoted.double.dockerfile"]],[13,18,["source.dockerfile","string.quoted.double.dockerfile"]],[18,19,["source.dockerfile","string.quoted.double.dockerfile"]],[19,20,["source.dockerfile"]]],
+    [[0,3,["source.dockerfile","keyword.other.special-method.dockerfile"]],[3,4,["source.dockerfile"]],[4,5,["source.dockerfile"]],[5,6,["source.dockerfile","string.quoted.double.dockerfile"]],[6,8,["source.dockerfile","string.quoted.double.dockerfile"]],[8,9,["source.dockerfile","string.quoted.double.dockerfile"]],[9,11,["source.dockerfile"]],[11,12,["source.dockerfile","string.quoted.double.dockerfile"]],[12,23,["source.dockerfile","string.quoted.double.dockerfile"]],[23,24,["source.dockerfile","string.quoted.double.dockerfile"]],[24,25,["source.dockerfile"]]],
+    [[0,0,["source.dockerfile"]]]
+  ]
+}

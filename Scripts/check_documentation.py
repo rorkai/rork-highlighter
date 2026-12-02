@@ -95,6 +95,9 @@ ONIGURUMA_AUTHORED_FILES = (
     *sorted((ONIGURUMA_DIRECTORY / "wrappers").glob("*.c")),
 )
 
+# The zlib module map exposes one authored umbrella header.
+ZLIB_HEADER = REPOSITORY_ROOT / "Sources" / "CZlib" / "CZlib.h"
+
 # The package's DocC catalog is converted on hosts that provide Xcode.
 DOCC_CATALOG = SOURCE_DIRECTORY / f"{MODULE_NAME}.docc"
 
@@ -249,13 +252,13 @@ def swift_distribution_probe_paths() -> list[Path]:
 
 def c_header_paths() -> list[Path]:
     """Returns authored C headers exposed by the C targets."""
-    return sorted([*C_HEADER_DIRECTORY.rglob("*.h"), *ONIGURUMA_HEADERS])
+    return sorted([*C_HEADER_DIRECTORY.rglob("*.h"), *ONIGURUMA_HEADERS, ZLIB_HEADER])
 
 
 def c_source_paths() -> list[Path]:
     """Returns authored C files outside the vendor trees."""
     return sorted(
-        [*C_SOURCE_DIRECTORY.rglob("*.c"), *ONIGURUMA_AUTHORED_FILES]
+        [*C_SOURCE_DIRECTORY.rglob("*.c"), *ONIGURUMA_AUTHORED_FILES, ZLIB_HEADER]
     )
 
 

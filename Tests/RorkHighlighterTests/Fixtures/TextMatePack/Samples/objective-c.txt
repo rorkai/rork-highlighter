@@ -1,0 +1,52 @@
+#import <Foundation/Foundation.h>
+#import "Shelf.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+@protocol ShelfDelegate <NSObject>
+- (void)shelf:(id)shelf didAddItem:(NSString *)name;
+@optional
+- (BOOL)shelfShouldClear:(id)shelf;
+@end
+
+@interface Shelf : NSObject
+@property (nonatomic, copy, readonly) NSArray<NSString *> *items;
+@property (nonatomic, weak, nullable) id<ShelfDelegate> delegate;
++ (instancetype)shelfWithLimit:(NSUInteger)limit;
+- (BOOL)addItem:(NSString *)name error:(NSError **)error;
+@end
+
+@implementation Shelf {
+    NSMutableArray<NSString *> *_storage;
+    NSUInteger _limit;
+}
+
++ (instancetype)shelfWithLimit:(NSUInteger)limit {
+    Shelf *shelf = [[self alloc] init];
+    shelf->_limit = limit;
+    shelf->_storage = [NSMutableArray arrayWithCapacity:limit];
+    return shelf;
+}
+
+- (NSArray<NSString *> *)items {
+    return [_storage copy];
+}
+
+- (BOOL)addItem:(NSString *)name error:(NSError **)error {
+    if (_storage.count >= _limit) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"ShelfErrorDomain" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Full"}];
+        }
+        return NO;
+    }
+    [_storage addObject:name];
+    [self.delegate shelf:self didAddItem:name];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSLog(@"Added %@ (%lu total)", name, (unsigned long)self->_storage.count);
+    });
+    return YES;
+}
+
+@end
+
+NS_ASSUME_NONNULL_END

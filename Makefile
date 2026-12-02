@@ -13,7 +13,7 @@ DISTRIBUTION_PROBE_PACKAGE := Tools/DistributionProbe
 DISTRIBUTION_PROBE_SCRATCH := .build/distribution-probe
 TEXTMATE_TOOL := Tools/TextMate
 
-.PHONY: build test format lint preview benchmark comparison-fixtures comparison-javascript-dependencies benchmark-comparison benchmark-comparison-swift benchmark-comparison-javascript check-comparison measure-distribution vendor-languages check-languages vendor-oniguruma check-oniguruma textmate-references check-documentation check-preview check-benchmarks check
+.PHONY: build test format lint preview benchmark comparison-fixtures comparison-javascript-dependencies benchmark-comparison benchmark-comparison-swift benchmark-comparison-javascript check-comparison measure-distribution vendor-languages check-languages vendor-oniguruma check-oniguruma vendor-textmate-grammars check-textmate-grammars textmate-references check-documentation check-preview check-benchmarks check
 
 build:
 	swift build -Xswiftc -warnings-as-errors
@@ -66,6 +66,13 @@ vendor-oniguruma:
 check-oniguruma:
 	python3 Scripts/vendor_oniguruma.py
 
+vendor-textmate-grammars:
+	npm --prefix $(TEXTMATE_TOOL) ci --ignore-scripts --no-audit --no-fund
+	node $(TEXTMATE_TOOL)/build-pack.mjs
+
+check-textmate-grammars:
+	python3 Scripts/check_textmate_grammars.py
+
 textmate-references:
 	npm --prefix $(TEXTMATE_TOOL) ci --ignore-scripts --no-audit --no-fund
 	node $(TEXTMATE_TOOL)/generate-references.mjs
@@ -86,4 +93,4 @@ check-benchmarks:
 	swift build --package-path $(BENCHMARK_PACKAGE) --scratch-path $(BENCHMARK_SCRATCH) --target RorkHighlighterBenchmarks -Xswiftc -warnings-as-errors
 	swift build --package-path $(DISTRIBUTION_PROBE_PACKAGE) --scratch-path $(DISTRIBUTION_PROBE_SCRATCH) --target DistributionProbe -Xswiftc -warnings-as-errors
 
-check: lint check-languages check-oniguruma build test check-documentation check-preview check-benchmarks
+check: lint check-languages check-oniguruma check-textmate-grammars build test check-documentation check-preview check-benchmarks

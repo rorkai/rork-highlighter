@@ -75,6 +75,10 @@ QUERY_KINDS = {"highlights", "injections", "locals"}
 # Finder metadata is not part of the generated language pack.
 IGNORED_MANAGED_FILENAMES = {".DS_Store"}
 
+# The TextMate grammar pack keeps its retained licenses in this subdirectory
+# and owns them through Tools/TextMate/build-pack.mjs.
+UNMANAGED_LICENSE_PATH = RETAINED_LICENSES_PATH / "TextMate"
+
 
 def parse_arguments() -> argparse.Namespace:
     """Parses the update mode requested by the maintainer."""
@@ -783,18 +787,25 @@ def install_staged_output(output_root: Path) -> None:
                 f"Staged managed output is missing at {source}."
             )
 
-    for relative_path in MANAGED_PATHS:
-        source = output_root / relative_path
-        destination = REPOSITORY_ROOT / relative_path
-        if destination.is_dir():
-            shutil.rmtree(destination)
-        elif destination.exists():
-            destination.unlink()
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        if source.is_dir():
-            shutil.copytree(source, destination)
-        else:
-            shutil.copyfile(source, destination)
+    preserved = REPOSITORY_ROOT / UNMANAGED_LICENSE_PATH
+    with tempfile.TemporaryDirectory() as temporary_directory:
+        preserved_copy = Path(temporary_directory) / "licenses"
+        if preserved.is_dir():
+            shutil.copytree(preserved, preserved_copy)
+        for relative_path in MANAGED_PATHS:
+            source = output_root / relative_path
+            destination = REPOSITORY_ROOT / relative_path
+            if destination.is_dir():
+                shutil.rmtree(destination)
+            elif destination.exists():
+                destination.unlink()
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if source.is_dir():
+                shutil.copytree(source, destination)
+            else:
+                shutil.copyfile(source, destination)
+        if preserved_copy.is_dir():
+            shutil.copytree(preserved_copy, preserved)
 
 
 def managed_files(root: Path) -> list[Path]:
@@ -811,6 +822,7 @@ def managed_files(root: Path) -> list[Path]:
                 for candidate in path.rglob("*")
                 if candidate.is_file()
                 and candidate.name not in IGNORED_MANAGED_FILENAMES
+                and not candidate.is_relative_to(root / UNMANAGED_LICENSE_PATH)
             )
     return sorted(files)
 

@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "package": "tm-grammars",
+    "version": "1.32.22"
+  },
+  "languages": [
+    {
+      "id": "astro",
+      "grammar": "astro"
+    },
+    {
+      "id": "bash",
+      "grammar": "shellscript"
+    },
+    {
+      "id": "c",
+      "grammar": "c"
+    },
+    {
+      "id": "cpp",
+      "grammar": "cpp"
+    },
+    {
+      "id": "css",
+      "grammar": "css"
+    },
+    {
+      "id": "dockerfile",
+      "grammar": "docker"
+    },
+    {
+      "id": "dotenv",
+      "grammar": "dotenv"
+    },
+    {
+      "id": "go",
+      "grammar": "go"
+    },
+    {
+      "id": "graphql",
+      "grammar": "graphql"
+    },
+    {
+      "id": "groovy",
+      "grammar": "groovy"
+    },
+    {
+      "id": "html",
+      "grammar": "html"
+    },
+    {
+      "id": "java",
+      "grammar": "java"
+    },
+    {
+      "id": "javascript",
+      "grammar": "javascript"
+    },
+    {
+      "id": "jsdoc",
+      "grammar": "jsdoc"
+    },
+    {
+      "id": "json",
+      "grammar": "json"
+    },
+    {
+      "id": "json5",
+      "grammar": "json5"
+    },
+    {
+      "id": "kotlin",
+      "grammar": "kotlin"
+    },
+    {
+      "id": "markdown",
+      "grammar": "markdown"
+    },
+    {
+      "id": "markdown-inline",
+      "grammar": "markdown-inline"
+    },
+    {
+      "id": "mdx",
+      "grammar": "mdx"
+    },
+    {
+      "id": "objective-c",
+      "grammar": "objective-c"
+    },
+    {
+      "id": "properties",
+      "grammar": "ini"
+    },
+    {
+      "id": "python",
+      "grammar": "python"
+    },
+    {
+      "id": "regex",
+      "grammar": "regexp"
+    },
+    {
+      "id": "ruby",
+      "grammar": "ruby"
+    },
+    {
+      "id": "rust",
+      "grammar": "rust"
+    },
+    {
+      "id": "scss",
+      "grammar": "scss"
+    },
+    {
+      "id": "sql",
+      "grammar": "sql"
+    },
+    {
+      "id": "svelte",
+      "grammar": "svelte"
+    },
+    {
+      "id": "swift",
+      "grammar": "swift"
+    },
+    {
+      "id": "toml",
+      "grammar": "toml"
+    },
+    {
+      "id": "tsx",
+      "grammar": "tsx"
+    },
+    {
+      "id": "typescript",
+      "grammar": "typescript"
+    },
+    {
+      "id": "vue",
+      "grammar": "vue"
+    },
+    {
+      "id": "xml",
+      "grammar": "xml"
+    },
+    {
+      "id": "yaml",
+      "grammar": "yaml"
+    }
+  ],
+  "supportingGrammars": [
+    "cpp-macro",
+    "html-derivative",
+    "markdown-vue",
+    "vue-directives",
+    "vue-interpolations",
+    "vue-sfc-style-variable-injection"
+  ],
+  "authoredGrammars": [
+    {
+      "name": "jsdoc",
+      "embedded": [
+        "javascript"
+      ],
+      "grammar": {
+        "name": "JSDoc",
+        "scopeName": "source.jsdoc",
+        "patterns": [
+          {
+            "include": "source.js#docblock"
+          }
+        ]
+      }
+    },
+    {
+      "name": "markdown-inline",
+      "embedded": [
+        "markdown"
+      ],
+      "grammar": {
+        "name": "Markdown Inline",
+        "scopeName": "text.markdown.inline",
+        "patterns": [
+          {
+            "include": "text.html.markdown#inline"
+          }
+        ]
+      }
+    }
+  ],
+  "licenseOverrides": [
+    {
+      "grammar": "toml",
+      "spdx": "LicenseRef-TextMate-Bundle",
+      "text": "Tools/TextMate/Licenses/toml.txt",
+      "source": "https://github.com/textmate/toml.tmbundle/blob/e82b64c1e86396220786846201e9aa3f0a2d9ca2/README.mdown"
+    },
+    {
+      "grammar": "yaml",
+      "spdx": "MIT",
+      "text": "Tools/TextMate/Licenses/yaml.txt",
+      "source": "https://github.com/textmate/yaml.tmbundle/blob/e54ceae3b719506dba7e481a77cea4a8b576ae46/Syntaxes/YAML-license.txt"
+    }
+  ]
+}

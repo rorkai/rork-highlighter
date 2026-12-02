@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Counts items on a shelf."""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from dataclasses import dataclass, field
+from typing import Iterable
+
+PATTERN = re.compile(r"^(?P<name>[a-z]+)-(\d{2,})$", re.IGNORECASE)
+LIMIT: int = 0x40
+
+
+@dataclass(frozen=True)
+class Item:
+    name: str
+    count: int = 0
+    tags: list[str] = field(default_factory=list)
+
+    def __str__(self) -> str:
+        return f"{self.name!r}: {self.count:>3d}"
+
+
+class Shelf:
+    """Keeps a bounded list of items."""
+
+    def __init__(self, items: Iterable[Item] = ()) -> None:
+        self._items = [*items]
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    @property
+    def total(self) -> int:
+        return sum(item.count for item in self._items if item.count > 0)
+
+    async def refresh(self, delay: float = 0.5) -> None:
+        await asyncio.sleep(delay)
+
+
+def parse(lines: list[str]) -> dict[str, int]:
+    result = {}
+    for line in lines:
+        if (match := PATTERN.match(line)) is None:
+            continue
+        result[match["name"]] = int(match.group(2))
+    return result
+
+
+if __name__ == "__main__":
+    shelf = Shelf([Item("apples", 3), Item("pears", tags=["fresh"])])
+    print(len(shelf), shelf.total, 1e-3, 10j, b"bytes", None, True)
+    try:
+        asyncio.run(shelf.refresh())
+    except (KeyboardInterrupt, RuntimeError) as error:
+        raise SystemExit(1) from error
+    finally:
+        print("done")
+    squares = {n: n ** 2 for n in range(5) if n % 2 == 0}
+    lam = lambda x, *args, **kwargs: x

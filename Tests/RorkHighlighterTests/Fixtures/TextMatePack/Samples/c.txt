@@ -1,0 +1,50 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include "shelf.h"
+
+#define MAX_ITEMS 64
+#define SQUARE(x) ((x) * (x))
+
+typedef struct {
+    const char *name;
+    unsigned int count;
+    double price;
+} item_t;
+
+static int compare_items(const void *lhs, const void *rhs) {
+    const item_t *a = lhs, *b = rhs;
+    return (int)a->count - (int)b->count;
+}
+
+/* Prints every item and returns the total count. */
+unsigned int print_items(const item_t *items, size_t length) {
+    unsigned int total = 0;
+    for (size_t i = 0; i < length; ++i) {
+        printf("%-10s %3u %8.2f\n", items[i].name, items[i].count, items[i].price);
+        total += items[i].count;
+    }
+    return total;
+}
+
+int main(int argc, char **argv) {
+    item_t items[MAX_ITEMS] = {
+        {"apples", 3, 1.25},
+        {"pears", 0x10, 2.5e-1},
+        {.name = "plums", .count = 7u, .price = 0.0},
+    };
+    size_t length = 3;
+    if (argc > 1 && argv[1][0] == '-') {
+        fprintf(stderr, "usage: %s\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    qsort(items, length, sizeof(item_t), compare_items);
+    unsigned int total = print_items(items, length);
+    switch (total % 3) {
+    case 0: puts("even thirds"); break;
+    default: puts("remainder");
+    }
+    char *buffer = malloc(SQUARE(4));
+    if (buffer == NULL) return 1; // allocation failed
+    free(buffer);
+    return 0;
+}

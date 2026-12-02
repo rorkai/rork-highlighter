@@ -1,0 +1,27 @@
+# Shelf configuration
+title = "Shelf"
+version = "1.2.0"
+enabled = true
+ratio = 0.75
+limit = 0x40
+released = 2024-01-15T09:30:00Z
+literal = 'C:\data\shelf'
+multiline = """
+Several lines
+of text"""
+
+[server]
+host = "localhost"
+port = 8080
+tags = ["alpha", "beta"]
+
+[server.limits]
+inline = { low = 1, high = 1_000 }
+
+[[items]]
+name = "apples"
+count = 3
+
+[[items]]
+name = "pears"
+count = -0

@@ -1,0 +1,13 @@
+// Settings for the shelf tool
+{
+  name: 'shelf',
+  version: "1.0.0",
+  /* Numbers in many forms */
+  limits: { low: -1, high: +Infinity, hex: 0xFF, ratio: .5, trailing: 2., },
+  "quoted key": NaN,
+  tags: ['a', "b",],
+  multiline: 'first \
+second',
+  enabled: true,
+  owner: null,
+}

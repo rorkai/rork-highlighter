@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "package": {
+    "name": "tm-grammars",
+    "version": "1.32.22"
+  },
+  "pack": {
+    "path": "Sources/RorkHighlighter/Resources/TextMate/Grammars.pack",
+    "sha256": "9421e25ded93e387fe608443ba0771646fa72a5a9120432ba36ba53136786c0d"
+  },
+  "grammars": [
+    {
+      "name": "astro",
+      "scopeName": "source.astro",
+      "sha256": "570296dd8ce84a7fe5e64dbb95e180a0c1554a9065aeb2868fbedf2eafbb6c97",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/withastro/language-tools/main/LICENSE",
+      "upstreamSource": "https://github.com/withastro/language-tools/blob/8e55c37cbcf134dedf0068781245da5a9d46d081/packages/vscode/syntaxes/astro.tmLanguage.src.yaml"
+    },
+    {
+      "name": "c",
+      "scopeName": "source.c",
+      "sha256": "6a783a491f44106a4c4710b87422bdcd8540ebe6ec2510dfcdcf7df7edd403f9",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/bd1abe08c38bb5deccf65610f8f3c03d2338d20d/extensions/cpp/syntaxes/c.tmLanguage.json"
+    },
+    {
+      "name": "cpp",
+      "scopeName": "source.cpp",
+      "sha256": "6a8899737f618f3ae6da693c782b32d5d1bb7c772ce9994a29b0d332cf8d0c83",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/8623a79836fba2e7e058e3493345ee068d28ce4f/extensions/cpp/syntaxes/cpp.tmLanguage.json"
+    },
+    {
+      "name": "cpp-macro",
+      "scopeName": "source.cpp.embedded.macro",
+      "sha256": "02e157a7c1a96d98a3c8d3b3f3f33719886410de3a6fdbd6e05826ce2987a7e5",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/8623a79836fba2e7e058e3493345ee068d28ce4f/extensions/cpp/syntaxes/cpp.embedded.macro.tmLanguage.json"
+    },
+    {
+      "name": "css",
+      "scopeName": "source.css",
+      "sha256": "02060a327b550d015f0b9b0c1aff69e87951f9a6b18a1c75e4405d50ee83c95d",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/af600487b1e94374d9f48f57cbf2cad24656b07f/extensions/css/syntaxes/css.tmLanguage.json"
+    },
+    {
+      "name": "docker",
+      "scopeName": "source.dockerfile",
+      "sha256": "4b407996ccef6df7feae745ed51e82a6a683339022d3a22cf5e5b2ea0a6db75e",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/8270a86019db7551da42b71d15c6080a414d8c81/extensions/docker/syntaxes/docker.tmLanguage.json"
+    },
+    {
+      "name": "dotenv",
+      "scopeName": "source.dotenv",
+      "sha256": "71426f619467549b623ca2ca3bd826a6596d599faaf0f65b808f6d0fc1a815a7",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/dotenvx/dotenv-vscode/master/LICENSE",
+      "upstreamSource": "https://github.com/dotenv-org/dotenv-vscode/blob/3b4caf3398b3958b5fef8ef723c332eb1f30dfbb/syntaxes/dotenv.tmLanguage.json"
+    },
+    {
+      "name": "go",
+      "scopeName": "source.go",
+      "sha256": "ce39c438983c2eb8680c6612fb949598fdf780f79c91711d1380a5cd988a7dd7",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/091ef378baaa141c8bc4bbe9775d4cb3bd655a80/extensions/go/syntaxes/go.tmLanguage.json"
+    },
+    {
+      "name": "graphql",
+      "scopeName": "source.graphql",
+      "sha256": "f24255a06c7e9e80256fe65e3d8b68505e4a4f20f068007a739219ec386e73c8",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/graphql/vscode-graphql/master/LICENSE",
+      "upstreamSource": "https://github.com/prisma-labs/vscode-graphql/blob/4569aef2364b42b6acd8188e4a6ca9b0ba3c6a1d/grammars/graphql.json"
+    },
+    {
+      "name": "groovy",
+      "scopeName": "source.groovy",
+      "sha256": "1d3f39d1e474ae3bbd92480f9f985fe660d4af5e72b2ef7aee9e3937970bf8be",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/8fdf170a0850c1cc027382f31650aaf300d3ae2a/extensions/groovy/syntaxes/groovy.tmLanguage.json"
+    },
+    {
+      "name": "html",
+      "scopeName": "text.html.basic",
+      "sha256": "7538c38e0d1703bae90fb097a0fbc8501bc112ae06f149934ea6464f2c5ddae4",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/45324363153075dab0482312ae24d8c068d81e4f/extensions/html/syntaxes/html.tmLanguage.json"
+    },
+    {
+      "name": "html-derivative",
+      "scopeName": "text.html.derivative",
+      "sha256": "9e90d5770e508d0c8a43004f782014fe0bfa97867e27c06fef46bcc82f0dfe4c",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/4064f172528461afc6944383d07521f6a30da89c/extensions/html/syntaxes/html-derivative.tmLanguage.json"
+    },
+    {
+      "name": "ini",
+      "scopeName": "source.ini",
+      "sha256": "5b4a4ef9673429f7f13fec73eae543e3e00e1245762aacd89bb1849322338b61",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/8fdf170a0850c1cc027382f31650aaf300d3ae2a/extensions/ini/syntaxes/ini.tmLanguage.json"
+    },
+    {
+      "name": "java",
+      "scopeName": "source.java",
+      "sha256": "c2d622b901b19119f2b3469583ef50fe6998788c179c0d3bbd7a0eab019378cb",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/3c86ede5f554f6e196c832394e126b291a1de606/extensions/java/syntaxes/java.tmLanguage.json"
+    },
+    {
+      "name": "javascript",
+      "scopeName": "source.js",
+      "sha256": "a30cb0504491961b3d1bc99971daa5c2aedc7387f4782b567e1f0ac47aa83cba",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/210541906e5a96ab39f9c753f921b1bd35f4138b/extensions/javascript/syntaxes/JavaScript.tmLanguage.json"
+    },
+    {
+      "name": "jsdoc",
+      "scopeName": "source.jsdoc",
+      "sha256": "a17f3cfd81af16a8b7b732dc5fc02eee718a8afbfe31172315b652a5d7f3c4c9",
+      "license": "Authored in this repository",
+      "licenseSource": null,
+      "upstreamSource": null
+    },
+    {
+      "name": "json",
+      "scopeName": "source.json",
+      "sha256": "f726cfcd953e00567c714a93c15a6227ef7bdb92c939cb07217e036ef5716dc0",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/d6af4893ed9a3545163a4cb748fa5548bd1e51a5/extensions/json/syntaxes/JSON.tmLanguage.json"
+    },
+    {
+      "name": "json5",
+      "scopeName": "source.json5",
+      "sha256": "f034701d1180b6e9b05ed45f135a9798790f42a4ca757a5eedf46bf621413fca",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/mrmlnc/vscode-json5/master/LICENSE",
+      "upstreamSource": "https://github.com/mrmlnc/vscode-json5/blob/e884b89929103ff009322c393080ff45a4544e88/syntaxes/json5.json"
+    },
+    {
+      "name": "kotlin",
+      "scopeName": "source.kotlin",
+      "sha256": "df113ce9452b3938bdee7a18e88f688eb7eb2023607e62dbad46e756c68f7729",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/fwcd/vscode-kotlin/main/LICENSE",
+      "upstreamSource": "https://github.com/fwcd/vscode-kotlin/blob/626e20d5c51a4379c4c0ee293aa89e58b5232aec/syntaxes/kotlin.tmLanguage.json"
+    },
+    {
+      "name": "markdown",
+      "scopeName": "text.html.markdown",
+      "sha256": "02f472fd0df82f212be5dfde4d9ee90982885247a884323d8a6c80ecf87114b3",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/6d8ab9737d58fc5eaf07e2ae6553b38183a5de47/extensions/markdown-basics/syntaxes/markdown.tmLanguage.json"
+    },
+    {
+      "name": "markdown-inline",
+      "scopeName": "text.markdown.inline",
+      "sha256": "029c941acaee72cd972f8055a7b9223cf973a94eb1094ef95fec18449df8126a",
+      "license": "Authored in this repository",
+      "licenseSource": null,
+      "upstreamSource": null
+    },
+    {
+      "name": "markdown-vue",
+      "scopeName": "markdown.vue.codeblock",
+      "sha256": "90267df7bb8adc7cc8a9e9dc379f3b7e53f4f5547c80c534c64cb613a05355c2",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/vuejs/language-tools/master/LICENSE",
+      "upstreamSource": "https://github.com/vuejs/language-tools/blob/784dd56026e07f1dadb9ef2498418eccbb3dee29/extensions/vscode/syntaxes/markdown-vue.json"
+    },
+    {
+      "name": "mdx",
+      "scopeName": "source.mdx",
+      "sha256": "1b9569f7369728ba9d088a1720121b4f8129441306e8968fdd747a1c3d73d7d6",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/wooorm/markdown-tm-language/main/license",
+      "upstreamSource": "https://github.com/wooorm/markdown-tm-language/blob/c78b1e5df644d24fa76716bbe26f4b48a6fc1610/source.mdx.tmLanguage"
+    },
+    {
+      "name": "objective-c",
+      "scopeName": "source.objc",
+      "sha256": "b4d74efae95f6320e43e77a7d2f944b6ad08a647ea9818aa846fea89601ece31",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/bd1abe08c38bb5deccf65610f8f3c03d2338d20d/extensions/objective-c/syntaxes/objective-c.tmLanguage.json"
+    },
+    {
+      "name": "python",
+      "scopeName": "source.python",
+      "sha256": "8b6b4cb21cce413b2f764ef6b71dfae059a77433530f9dd77ea9b5a53af1ee35",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/cf4c9e469d521fa5f33353737e8157eb0789ad02/extensions/python/syntaxes/MagicPython.tmLanguage.json"
+    },
+    {
+      "name": "regexp",
+      "scopeName": "source.regexp.python",
+      "sha256": "87b56f94dc703cea1cd330d4cd088e4944d8df4358b235f2ae867cfb14143f2d",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/MagicStack/MagicPython/master/LICENSE",
+      "upstreamSource": "https://github.com/MagicStack/MagicPython/blob/c9b3409deb69acec31bbf7913830e93a046b30cc/grammars/MagicRegExp.tmLanguage"
+    },
+    {
+      "name": "ruby",
+      "scopeName": "source.ruby",
+      "sha256": "ff3e48c0958a75e6bbc794978083320f761c9bc3cfe20a6435f479c7be4c78b0",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/af600487b1e94374d9f48f57cbf2cad24656b07f/extensions/ruby/syntaxes/ruby.tmLanguage.json"
+    },
+    {
+      "name": "rust",
+      "scopeName": "source.rust",
+      "sha256": "e6ecf805e26ea7db8f32dfca38afcf19192cc45c942f7cedfff33889183c548d",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/af600487b1e94374d9f48f57cbf2cad24656b07f/extensions/rust/syntaxes/rust.tmLanguage.json"
+    },
+    {
+      "name": "scss",
+      "scopeName": "source.css.scss",
+      "sha256": "35977f043318d4877b31e40064d90028bfeb085e240e72ae0defa167346112bf",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/cf8d61ebd2f022f4ce8280171f0360d1fe0a206d/extensions/scss/syntaxes/scss.tmLanguage.json"
+    },
+    {
+      "name": "shellscript",
+      "scopeName": "source.shell",
+      "sha256": "f9a7ca3def50407b4500311cc47275295f6a2d3f9f683f1f0accc3056f0e4cc8",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/9473445f7d3dcb5c579f42ece8b6c18c43c63ed3/extensions/shellscript/syntaxes/shell-unix-bash.tmLanguage.json"
+    },
+    {
+      "name": "sql",
+      "scopeName": "source.sql",
+      "sha256": "a79bd625f928c0c2297ee4d96248b30c357e7c33aba8d6cb8d41d6ae801c8758",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/af600487b1e94374d9f48f57cbf2cad24656b07f/extensions/sql/syntaxes/sql.tmLanguage.json"
+    },
+    {
+      "name": "svelte",
+      "scopeName": "source.svelte",
+      "sha256": "cf6fdcd8f16b676bee9d727e661718a6e3b7ac4722c13987d94db551a7d183d5",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/sveltejs/language-tools/master/LICENSE",
+      "upstreamSource": "https://github.com/sveltejs/language-tools/blob/2cfcc15b4c44dfc1128432e20ca663fe20bdd12e/packages/svelte-vscode/syntaxes/svelte.tmLanguage.src.yaml"
+    },
+    {
+      "name": "swift",
+      "scopeName": "source.swift",
+      "sha256": "1bb401139dda5ef99bc39dc1719ffeefcb3ba4c2ad6a72457e2b3ff8248e86f9",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/jtbandes/swift-tmlanguage/main/LICENSE.md",
+      "upstreamSource": "https://github.com/jtbandes/swift-tmlanguage/blob/2be007b6bc88e54a0edfd3c313ff31276edc923d/Swift.tmLanguage.yaml"
+    },
+    {
+      "name": "toml",
+      "scopeName": "source.toml",
+      "sha256": "d54ac615bfbf5d7f05c11723cf145470f74ea8cc59bb7b2a20e598d0abf92d08",
+      "license": "LicenseRef-TextMate-Bundle",
+      "licenseSource": "https://github.com/textmate/toml.tmbundle/blob/e82b64c1e86396220786846201e9aa3f0a2d9ca2/README.mdown",
+      "upstreamSource": "https://github.com/textmate/toml.tmbundle/blob/e82b64c1e86396220786846201e9aa3f0a2d9ca2/Syntaxes/TOML.tmLanguage"
+    },
+    {
+      "name": "tsx",
+      "scopeName": "source.tsx",
+      "sha256": "367120b5adb2fe51f4c4b3edcab86e569e5a1e2a6c3652e318ba52281033fddd",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/210541906e5a96ab39f9c753f921b1bd35f4138b/extensions/typescript-basics/syntaxes/TypeScriptReact.tmLanguage.json"
+    },
+    {
+      "name": "typescript",
+      "scopeName": "source.ts",
+      "sha256": "e86e45f551919f50ac5e5cf89990c3520877305b35708294de5ae83c9b6ca559",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/210541906e5a96ab39f9c753f921b1bd35f4138b/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json"
+    },
+    {
+      "name": "vue",
+      "scopeName": "text.html.vue",
+      "sha256": "86b4d7e883cb346849cce467711eb100695d8ab029481f3e1e82e30626c8a185",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/vuejs/language-tools/master/LICENSE",
+      "upstreamSource": "https://github.com/vuejs/language-tools/blob/cd7a6e53d58111640f116d1e19f1c1cf06c7157d/extensions/vscode/syntaxes/vue.tmLanguage.json"
+    },
+    {
+      "name": "vue-directives",
+      "scopeName": "vue.directives",
+      "sha256": "9bb72cafd98da0395423779319c2bb696063c30dd4cbd2219d30db1be3d86593",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/vuejs/language-tools/master/LICENSE",
+      "upstreamSource": "https://github.com/vuejs/language-tools/blob/784dd56026e07f1dadb9ef2498418eccbb3dee29/extensions/vscode/syntaxes/vue-directives.json"
+    },
+    {
+      "name": "vue-interpolations",
+      "scopeName": "vue.interpolations",
+      "sha256": "2397d16983e9cc60afcb239833b5ed35c9e48369d435642eff0fc3e64235465e",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/vuejs/language-tools/master/LICENSE",
+      "upstreamSource": "https://github.com/vuejs/language-tools/blob/784dd56026e07f1dadb9ef2498418eccbb3dee29/extensions/vscode/syntaxes/vue-interpolations.json"
+    },
+    {
+      "name": "vue-sfc-style-variable-injection",
+      "scopeName": "vue.sfc.style.variable.injection",
+      "sha256": "4cf171a65bc6c036ed0d26c7c36c3984a33a57ee9aa6d492905aac21dbc2fa0b",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/vuejs/language-tools/master/LICENSE",
+      "upstreamSource": "https://github.com/vuejs/language-tools/blob/e85556a2e4bf0d6c981bdbd95c8a0b1e85e7ae8a/extensions/vscode/syntaxes/vue-sfc-style-variable-injection.json"
+    },
+    {
+      "name": "xml",
+      "scopeName": "text.xml",
+      "sha256": "4432e3aa5974256559326a692830cc5b375a21aac895de739e8b0a73a396edf6",
+      "license": "MIT",
+      "licenseSource": "https://raw.githubusercontent.com/microsoft/vscode/main/LICENSE.txt",
+      "upstreamSource": "https://github.com/microsoft/vscode/blob/10a1d2a50a2882f5ae85bdb51eb04d3064fb9de9/extensions/xml/syntaxes/xml.tmLanguage.json"
+    },
+    {
+      "name": "yaml",
+      "scopeName": "source.yaml",
+      "sha256": "960c376ae415e3258da44b8afe603828c919a2d6efbf8072b26b744246116542",
+      "license": "MIT",
+      "licenseSource": "https://github.com/textmate/yaml.tmbundle/blob/e54ceae3b719506dba7e481a77cea4a8b576ae46/Syntaxes/YAML-license.txt",
+      "upstreamSource": "https://github.com/textmate/yaml.tmbundle/blob/e54ceae3b719506dba7e481a77cea4a8b576ae46/Syntaxes/YAML.tmLanguage"
+    }
+  ],
+  "licenses": {
+    "tm-grammars.txt": "7a9d8d01038aeacf9e5bcdabbddf2a7815200dce9fc1118468cc553e00ae3eee",
+    "astro.txt": "c8d92a489fc19b7a10144fe59f3b4384ffafc6371ef159e14bad47970c46db08",
+    "c.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "cpp.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "cpp-macro.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "css.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "docker.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "dotenv.txt": "d45fa8d5c843002e57de200c153e541e47dff5eeaac0296f3cde878279ef57ff",
+    "go.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "graphql.txt": "ae0b2cccc16cedc0706a5a7112860ad3d3edbb6f8227eb6004ef5eb732245831",
+    "groovy.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "html.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "html-derivative.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "ini.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "java.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "javascript.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "json.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "json5.txt": "28b9800c0ce36a6c95ca438b6e6a0dc5e8ea3a91d3a2508a07ee729133f153ea",
+    "kotlin.txt": "3a58962cfabb47e1bfad79f2bdbaa2952acf682b13523e64f08ced361bfa9f3e",
+    "markdown.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "markdown-vue.txt": "2536dccb0d65cddb5bb8955e1198547ed3273588d507a9554c99f40dc8f2b4ca",
+    "mdx.txt": "9dfa39a7ec9bbb9675d6d3b64d0a660e88ef2d6fa9d3ebf3f1fa274d8887745b",
+    "objective-c.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "python.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "regexp.txt": "c740ca81c7aba576348a2aa59e6c1ef7ac6a7c0b672997320f490a3815c221a2",
+    "ruby.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "rust.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "scss.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "shellscript.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "sql.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "svelte.txt": "5d34b6db3c6430931b7f6af9582c829864682206e39f12237a9e4f8250712e95",
+    "swift.txt": "d1918e1d2ca61f77be9332df7b4088185d3e1fb98f5b3cac943d4887fb95f406",
+    "toml.txt": "9638e6747d5a8aed56316a5ced9ff1ddfa91614fdd451d491519b90a6eb349c3",
+    "tsx.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "typescript.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "vue.txt": "2536dccb0d65cddb5bb8955e1198547ed3273588d507a9554c99f40dc8f2b4ca",
+    "vue-directives.txt": "2536dccb0d65cddb5bb8955e1198547ed3273588d507a9554c99f40dc8f2b4ca",
+    "vue-interpolations.txt": "2536dccb0d65cddb5bb8955e1198547ed3273588d507a9554c99f40dc8f2b4ca",
+    "vue-sfc-style-variable-injection.txt": "2536dccb0d65cddb5bb8955e1198547ed3273588d507a9554c99f40dc8f2b4ca",
+    "xml.txt": "072d252943ac3a12f3d59ea43d9c169746bcc64efec0376c71109317abeb5e2f",
+    "yaml.txt": "e581bcdef2143dd5f06596801baebd40c0a31ee04b039b65f07a9ee3a5ea2afc"
+  }
+}

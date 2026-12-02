@@ -1,0 +1,32 @@
+-- Shelf schema and queries
+CREATE TABLE IF NOT EXISTS items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name VARCHAR(120) NOT NULL UNIQUE,
+    count INT DEFAULT 0 CHECK (count >= 0),
+    price DECIMAL(10, 2),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_items_name ON items (name);
+
+INSERT INTO items (name, count, price) VALUES ('apples', 3, 1.25), ('pears', 0, NULL);
+
+/* Totals per first letter */
+SELECT SUBSTR(i.name, 1, 1) AS letter,
+       COUNT(*) AS total,
+       SUM(i.count) FILTER (WHERE i.price > 0.5) AS priced
+FROM items AS i
+LEFT JOIN tags t ON t.item_id = i.id
+WHERE i.name LIKE 'a%' OR i.count BETWEEN 1 AND 10
+GROUP BY letter
+HAVING COUNT(*) > 1
+ORDER BY total DESC
+LIMIT 10 OFFSET 0;
+
+UPDATE items SET count = count + 1 WHERE id IN (SELECT item_id FROM tags WHERE label = 'fresh');
+DELETE FROM items WHERE count = 0 AND created_at < DATE('now', '-30 days');
+
+WITH ranked AS (
+    SELECT name, ROW_NUMBER() OVER (PARTITION BY count ORDER BY name) AS rank FROM items
+)
+SELECT * FROM ranked WHERE rank = 1;

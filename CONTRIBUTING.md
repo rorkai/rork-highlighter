@@ -61,7 +61,8 @@ make vendor-oniguruma
 engine that editors and Shiki use for TextMate grammars. The tests compare its
 tokens with references that vscode-textmate 9.4.0 and vscode-oniguruma 2.0.1
 produce for the grammars and samples in
-`Tests/RorkHighlighterTests/Fixtures/TextMate`. After changing a sample, a
+`Tests/RorkHighlighterTests/Fixtures/TextMate` and for a sample of every
+language in `Tests/RorkHighlighterTests/Fixtures/TextMatePack`. After changing a sample, a
 fixture grammar, or the manifest, regenerate the references with Node.js 20 or
 later:
 
@@ -71,6 +72,24 @@ make textmate-references
 
 A difference from a reference is a tokenizer bug unless the reference engine
 is shown to be wrong, so do not edit reference files by hand.
+
+## TextMate grammars
+
+`TextMateGrammars.json` maps each language to a grammar from a pinned
+tm-grammars release. A language also loads the grammars it embeds when they
+belong to another bundled language or appear under `supportingGrammars`.
+Grammars must carry a permissive license. A grammar that tm-grammars records
+without one needs an entry under `licenseOverrides` that quotes the upstream
+license. Rebuild the pack, its lock, the retained licenses, and the TextMate
+section of `THIRD_PARTY_NOTICES.md` after changing the manifest or the pinned
+version, then regenerate the references:
+
+```bash
+make vendor-textmate-grammars
+make textmate-references
+```
+
+`make check` verifies the pack against its lock without accessing the network.
 
 ## Validation
 
