@@ -66,7 +66,8 @@ private let rorkHighlighterTestsTarget: Target = .testTarget(
             name: "SwiftTreeSitter",
             package: "swift-tree-sitter"
         ),
-    ]
+    ],
+    resources: [.copy("Fixtures")]
 )
 
 /// Defines the Swift library, its bundled parser and regular expression

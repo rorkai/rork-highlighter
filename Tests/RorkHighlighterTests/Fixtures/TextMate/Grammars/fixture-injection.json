@@ -1,0 +1,9 @@
+{
+  "name": "Fixture Injection",
+  "scopeName": "text.fixture-injection",
+  "injectionSelector": "L:meta.embedded.block.fixture, R:comment.block.fixture",
+  "injectTo": ["source.fixture"],
+  "patterns": [
+    { "match": "@\\w+", "name": "entity.other.attribute-name.fixture-injection" }
+  ]
+}

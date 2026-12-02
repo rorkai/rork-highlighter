@@ -1,0 +1,196 @@
+{
+  "name": "Fixture",
+  "scopeName": "source.fixture",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#heredoc" },
+    { "include": "#quote" },
+    { "include": "#list" },
+    { "include": "#raw-string" },
+    { "include": "#strings" },
+    { "include": "#declaration" },
+    { "include": "#tags" },
+    { "include": "#embedded" },
+    { "include": "#anchors" },
+    { "include": "#loops" },
+    { "include": "#missing" },
+    { "include": "source.fixture-embedded#numbers" },
+    { "match": "\\b(?:let|var)\\b", "name": "keyword.declaration.fixture" },
+    {
+      "match": "\\b(\\w+)(?=\\s*(=))",
+      "captures": {
+        "1": { "name": "variable.other.assignment.fixture" },
+        "2": { "name": "keyword.operator.assignment.fixture" }
+      }
+    },
+    { "match": "=", "name": "keyword.operator.assignment.fixture" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "match": "(//)(.*)$",
+          "captures": {
+            "0": { "name": "comment.line.double-slash.fixture" },
+            "1": { "name": "punctuation.definition.comment.fixture" }
+          }
+        },
+        {
+          "begin": "/\\*",
+          "end": "\\*/",
+          "name": "comment.block.fixture",
+          "patterns": [{ "include": "#comments" }]
+        }
+      ]
+    },
+    "heredoc": {
+      "begin": "<<(\\w+)$",
+      "end": "^\\1$",
+      "name": "string.unquoted.heredoc.fixture",
+      "contentName": "meta.heredoc.content.fixture",
+      "beginCaptures": {
+        "1": { "name": "keyword.control.heredoc-token.fixture" }
+      },
+      "endCaptures": {
+        "0": { "name": "keyword.control.heredoc-token.fixture" }
+      }
+    },
+    "quote": {
+      "begin": "^(>) ",
+      "while": "^(>) ",
+      "name": "markup.quote.fixture",
+      "captures": {
+        "1": { "name": "punctuation.definition.quote.fixture" }
+      },
+      "patterns": [{ "include": "$self" }]
+    },
+    "list": {
+      "begin": "^(-) ",
+      "while": "^(  )",
+      "name": "markup.list.fixture",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.list.fixture" }
+      },
+      "whileCaptures": {
+        "1": { "name": "punctuation.whitespace.list.fixture" }
+      },
+      "patterns": [{ "include": "$self" }]
+    },
+    "raw-string": {
+      "begin": "(#+)\"",
+      "end": "\"\\1",
+      "name": "string.quoted.raw.fixture",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.raw.${1:/upcase}.fixture" }
+      }
+    },
+    "strings": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.fixture",
+      "patterns": [
+        { "match": "\\\\[\\\\\"n]", "name": "constant.character.escape.fixture" },
+        {
+          "begin": "\\\\\\(",
+          "end": "\\)",
+          "name": "meta.interpolation.fixture",
+          "contentName": "source.fixture.embedded",
+          "patterns": [{ "include": "$self" }]
+        }
+      ]
+    },
+    "declaration": {
+      "match": "\\b(func)\\s+(\\w+)(\\(([^)]*)\\))",
+      "captures": {
+        "1": { "name": "storage.type.function.fixture" },
+        "2": { "name": "entity.name.function.$2.fixture" },
+        "3": {
+          "name": "meta.parameters.fixture",
+          "patterns": [{ "include": "#parameters" }]
+        },
+        "4": { "name": "meta.parameter-list.fixture" }
+      }
+    },
+    "parameters": {
+      "patterns": [
+        {
+          "match": "(\\w+):",
+          "captures": {
+            "1": { "name": "variable.parameter.${1:/upcase}.fixture" }
+          }
+        },
+        { "match": ",", "name": "punctuation.separator.fixture" },
+        { "match": "\\b[A-Z]\\w*", "name": "support.type.fixture" }
+      ]
+    },
+    "tags": {
+      "begin": "<(\\w+)>",
+      "end": "</\\1>",
+      "name": "meta.tag.$1.fixture",
+      "applyEndPatternLast": 1,
+      "beginCaptures": {
+        "1": { "name": "entity.name.tag.${1:/downcase}.fixture" }
+      },
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.tag.end.fixture" }
+      },
+      "patterns": [
+        { "match": "</i>(?=!)", "name": "markup.italic.close.fixture" },
+        { "include": "$self" }
+      ]
+    },
+    "embedded": {
+      "begin": "^```embedded$",
+      "end": "^```$",
+      "name": "meta.embedded.block.fixture",
+      "contentName": "source.fixture-embedded",
+      "patterns": [{ "include": "source.fixture-embedded" }]
+    },
+    "anchors": {
+      "patterns": [
+        {
+          "begin": "@\\{",
+          "end": "\\}",
+          "name": "meta.label.fixture",
+          "patterns": [
+            {
+              "match": "\\G\\s*(\\w+)",
+              "captures": {
+                "1": { "name": "entity.name.label.fixture" }
+              }
+            },
+            { "match": "\\w+", "name": "variable.other.label.fixture" }
+          ]
+        },
+        { "match": "\\A#!.*$", "name": "comment.line.shebang.fixture" },
+        { "match": "\\bend\\z", "name": "invalid.never.fixture" }
+      ]
+    },
+    "loops": {
+      "patterns": [
+        { "match": "(?=~)", "name": "meta.empty.fixture" },
+        {
+          "begin": "(?=\\^\\^)",
+          "end": "\\^\\^",
+          "name": "meta.repeat.fixture",
+          "patterns": [{ "include": "#loops" }]
+        },
+        { "begin": "(?=%%)", "end": "(?=%%)", "name": "meta.loop.fixture" }
+      ]
+    },
+    "missing": {
+      "patterns": [
+        { "include": "#does-not-exist" },
+        { "include": "source.not-registered" }
+      ]
+    }
+  },
+  "injections": {
+    "L:string.quoted.double.fixture -meta.interpolation": {
+      "patterns": [{ "match": "TODO", "name": "keyword.todo.fixture" }]
+    },
+    "R:comment": {
+      "patterns": [{ "match": "\\b[A-Z]{4,}\\b", "name": "markup.shout.fixture" }]
+    }
+  }
+}

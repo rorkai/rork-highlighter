@@ -79,6 +79,7 @@ each revision, and `LanguagePack.lock.json` records their SHA-256 digests.
 | Component | Source and revision | Copyright notice | Retained license |
 | --- | --- | --- | --- |
 | Tree-sitter runtime | https://github.com/tree-sitter/tree-sitter at the `0.25.x` version selected by SwiftPM | Copyright (c) 2018 Max Brunsfeld | The MIT text below |
+| vscode-textmate, ported to Swift in `Sources/RorkHighlighter/TextMate` | https://github.com/microsoft/vscode-textmate at `v9.4.0` | Copyright (c) Microsoft Corporation | The MIT text below |
 | tree-sitter-astro | https://github.com/virchau13/tree-sitter-astro at `213f6e6973d9b456c6e50e86f19f66877e7ef0ee` | Copyright (c) 2022 Vir Chaudhury | `ThirdPartyLicenses/astro.txt` |
 | tree-sitter-bash | https://github.com/tree-sitter/tree-sitter-bash at `a06c2e4415e9bc0346c6b86d401879ffb44058f7` | Copyright (c) 2017 Max Brunsfeld | `ThirdPartyLicenses/bash.txt` |
 | tree-sitter-c | https://github.com/tree-sitter/tree-sitter-c at `b780e47fc780ddc8da13afa35a3f4ed5c157823d` | Copyright (c) 2014 Max Brunsfeld | `ThirdPartyLicenses/c.txt` |

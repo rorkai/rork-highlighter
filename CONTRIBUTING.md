@@ -55,6 +55,23 @@ make vendor-oniguruma
 
 `make check` verifies those bytes without accessing the network.
 
+## TextMate tokenizer
+
+`Sources/RorkHighlighter/TextMate` ports the tokenizer of vscode-textmate, the
+engine that editors and Shiki use for TextMate grammars. The tests compare its
+tokens with references that vscode-textmate 9.4.0 and vscode-oniguruma 2.0.1
+produce for the grammars and samples in
+`Tests/RorkHighlighterTests/Fixtures/TextMate`. After changing a sample, a
+fixture grammar, or the manifest, regenerate the references with Node.js 20 or
+later:
+
+```bash
+make textmate-references
+```
+
+A difference from a reference is a tokenizer bug unless the reference engine
+is shown to be wrong, so do not edit reference files by hand.
+
 ## Validation
 
 Run the full validation before opening a pull request:

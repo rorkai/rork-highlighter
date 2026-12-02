@@ -11,8 +11,9 @@ COMPARISON_BENCHMARK_ARGUMENTS ?=
 JAVASCRIPT_BENCHMARK_ARGUMENTS ?=
 DISTRIBUTION_PROBE_PACKAGE := Tools/DistributionProbe
 DISTRIBUTION_PROBE_SCRATCH := .build/distribution-probe
+TEXTMATE_TOOL := Tools/TextMate
 
-.PHONY: build test format lint preview benchmark comparison-fixtures comparison-javascript-dependencies benchmark-comparison benchmark-comparison-swift benchmark-comparison-javascript check-comparison measure-distribution vendor-languages check-languages vendor-oniguruma check-oniguruma check-documentation check-preview check-benchmarks check
+.PHONY: build test format lint preview benchmark comparison-fixtures comparison-javascript-dependencies benchmark-comparison benchmark-comparison-swift benchmark-comparison-javascript check-comparison measure-distribution vendor-languages check-languages vendor-oniguruma check-oniguruma textmate-references check-documentation check-preview check-benchmarks check
 
 build:
 	swift build -Xswiftc -warnings-as-errors
@@ -64,6 +65,10 @@ vendor-oniguruma:
 
 check-oniguruma:
 	python3 Scripts/vendor_oniguruma.py
+
+textmate-references:
+	npm --prefix $(TEXTMATE_TOOL) ci --ignore-scripts --no-audit --no-fund
+	node $(TEXTMATE_TOOL)/generate-references.mjs
 
 check-documentation:
 	python3 -m unittest discover -s Scripts/tests -p "test_*.py"

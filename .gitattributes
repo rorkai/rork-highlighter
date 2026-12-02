@@ -4,9 +4,16 @@ ThirdPartyLicenses/** linguist-vendored
 Sources/COniguruma/src/** linguist-vendored
 Sources/COniguruma/include/oniguruma.h linguist-vendored
 Sources/COniguruma/COPYING linguist-vendored
+Tests/RorkHighlighterTests/Fixtures/TextMate/Grammars/json.json linguist-vendored
+Tests/RorkHighlighterTests/Fixtures/TextMate/Grammars/markdown.json linguist-vendored
+Tests/RorkHighlighterTests/Fixtures/TextMate/Grammars/shellscript.json linguist-vendored
+Tests/RorkHighlighterTests/Fixtures/TextMate/Grammars/swift.json linguist-vendored
+Tests/RorkHighlighterTests/Fixtures/TextMate/Grammars/NOTICE linguist-vendored
 
 LanguagePack.lock.json linguist-generated
 Oniguruma.lock.json linguist-generated
 Sources/CRorkHighlighterParsers/include/CRorkHighlighterParsers.h linguist-generated
 Sources/RorkHighlighter/BundledLanguages.generated.swift linguist-generated
 Benchmarks/Comparison/JavaScript/package-lock.json linguist-generated
+Tests/RorkHighlighterTests/Fixtures/TextMate/References/** linguist-generated
+Tools/TextMate/package-lock.json linguist-generated

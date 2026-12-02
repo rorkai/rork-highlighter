@@ -38,6 +38,11 @@ target. Its upstream files keep their bytes and are recorded in
 `Oniguruma.lock.json`. Run `make vendor-oniguruma` to change the pinned
 release instead of editing them.
 
+The TextMate tokenizer under `Sources/RorkHighlighter/TextMate` follows
+vscode-textmate token for token. Its tests compare against reference tokens
+that `make textmate-references` generates, and those files are never edited by
+hand.
+
 Every declaration in an authored C header requires consecutive `///`
 documentation lines. Generated and vendored C sources keep their upstream bytes
 and are exempt. Authored C translation units begin with consecutive `///`
