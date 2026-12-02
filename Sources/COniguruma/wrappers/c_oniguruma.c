@@ -48,6 +48,26 @@ int c_oniguruma_search(
     );
 }
 
+int c_oniguruma_regset_search(
+    OnigRegSet *set,
+    const OnigUChar *subject,
+    size_t subject_length,
+    size_t start,
+    int *match_position
+) {
+    const OnigUChar *end = subject + subject_length;
+    return onig_regset_search(
+        set,
+        subject,
+        end,
+        subject + start,
+        end,
+        ONIG_REGSET_POSITION_LEAD,
+        ONIG_OPTION_NONE,
+        match_position
+    );
+}
+
 int c_oniguruma_describe_error(
     int code,
     const OnigErrorInfo *error_info,
