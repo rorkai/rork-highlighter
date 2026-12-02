@@ -3,10 +3,16 @@ import COniguruma
 /// Holds the UTF-8 text of one line while scanners search it.
 ///
 /// The tokenizer searches one line many times, so the subject is a reference
-/// type that every search shares instead of copying the bytes.
+/// type that every search shares instead of copying the bytes. It also keeps
+/// each scanner's cached results for this line, so that a search's answer
+/// depends only on the searches of the same line, never on what other tasks
+/// search through the same scanner in between.
 final class ScannerSubject: Sendable {
     /// Holds the UTF-8 code units that patterns match against.
     let bytes: [UInt8]
+
+    /// Holds the cached results of each scanner that searched this line.
+    let cachedResults = LockedValue<[ObjectIdentifier: ScannerResults]>([:])
 
     /// Creates a subject from UTF-8 code units.
     ///
@@ -22,6 +28,26 @@ final class ScannerSubject: Sendable {
     convenience init(_ text: String) {
         self.init(bytes: Array(text.utf8))
     }
+}
+
+/// Remembers what one pattern returned for a subject.
+struct CachedSearch: Sendable {
+    /// Holds the position the search started from.
+    let position: Int
+
+    /// Holds the match, or `nil` when the pattern did not match.
+    let captures: [CaptureRange]?
+}
+
+/// Holds one scanner's cached results for one subject.
+struct ScannerResults: Sendable {
+    /// Refers weakly to the scanner the results belong to, so that a new
+    /// scanner that happens to reuse a released one's identifier never reads
+    /// them.
+    weak var scanner: RegexScanner?
+
+    /// Holds each pattern's latest result, in the scanner's pattern order.
+    var results: [CachedSearch?]
 }
 
 /// Locates one capture group of a match in UTF-8 code units.
@@ -66,22 +92,15 @@ struct ScannerMatch: Hashable, Sendable {
 /// position and are always searched.
 ///
 /// A scanner is safe to share across tasks. A lock serializes searches,
-/// because the result cache and Oniguruma's match regions are mutable.
+/// because Oniguruma's match regions are mutable. The cached results live in
+/// each subject, so tasks that search different lines never disturb each
+/// other's results.
 final class RegexScanner: @unchecked Sendable {
     /// Holds the line length in bytes from which searching one pattern at a
     /// time with cached results beats the set.
     static let setSearchLimit = 1_000
 
-    /// Remembers what one pattern returned for the current subject.
-    private struct CachedResult {
-        /// Holds the position the search started from.
-        let position: Int
-
-        /// Holds the match, or `nil` when the pattern did not match.
-        let captures: [CaptureRange]?
-    }
-
-    /// Holds the scanner's mutable search state.
+    /// Holds the scanner's Oniguruma objects.
     private struct SearchState {
         /// Points to the set, which owns the compiled patterns and the
         /// region of each.
@@ -89,13 +108,6 @@ final class RegexScanner: @unchecked Sendable {
 
         /// Points to the region that searches of one pattern fill.
         let region: UnsafeMutablePointer<OnigRegion>
-
-        /// Refers weakly to the subject that the cached results belong to, so
-        /// the scanner never keeps a released line alive.
-        weak var subject: ScannerSubject?
-
-        /// Holds each pattern's latest result for ``subject``.
-        var results: [CachedResult?]
     }
 
     /// Holds the compiled patterns in priority order, which the set owns.
@@ -104,7 +116,7 @@ final class RegexScanner: @unchecked Sendable {
     /// Records which patterns contain `\G` and must never reuse a result.
     private let dependsOnStartPosition: [Bool]
 
-    /// Guards the set, the region, and the cached results.
+    /// Guards the set and the region, which every search writes.
     private let state: LockedValue<SearchState>
 
     /// Compiles every pattern of a scanner.
@@ -152,12 +164,7 @@ final class RegexScanner: @unchecked Sendable {
         self.regexes = regexes
         self.dependsOnStartPosition = patterns.map { $0.contains("\\G") }
         self.state = LockedValue(
-            SearchState(
-                set: set,
-                region: region,
-                subject: nil,
-                results: Array(repeating: nil, count: patterns.count)
-            )
+            SearchState(set: set, region: region)
         )
     }
 
@@ -192,53 +199,77 @@ final class RegexScanner: @unchecked Sendable {
                 return searchSet(state.set, in: subject, from: position)
             }
 
-            if state.subject !== subject {
-                state.subject = subject
-                for index in state.results.indices {
-                    state.results[index] = nil
+            return subject.cachedResults.withLock { caches in
+                let key = ObjectIdentifier(self)
+                var entry = caches[key]
+                if entry?.scanner !== self {
+                    entry = ScannerResults(
+                        scanner: self,
+                        results: Array(repeating: nil, count: regexes.count)
+                    )
                 }
+                var cache = entry?.results ?? []
+                let bestMatch = searchEachPattern(
+                    in: subject,
+                    from: position,
+                    region: state.region,
+                    cache: &cache
+                )
+                caches[key] = ScannerResults(scanner: self, results: cache)
+                return bestMatch
             }
-
-            var bestMatch: ScannerMatch?
-            var bestStart = Int.max
-            for index in regexes.indices {
-                let captures: [CaptureRange]?
-                if !dependsOnStartPosition[index],
-                    let cached = state.results[index],
-                    cached.position <= position,
-                    (cached.captures.map { $0[0].start >= position } ?? true)
-                {
-                    captures = cached.captures
-                } else {
-                    captures = search(
-                        regexes[index],
-                        in: subject,
-                        from: position,
-                        region: state.region
-                    )
-                    state.results[index] = CachedResult(
-                        position: position,
-                        captures: captures
-                    )
-                }
-
-                guard let captures else {
-                    continue
-                }
-                let start = captures[0].start
-                if start < bestStart {
-                    bestStart = start
-                    bestMatch = ScannerMatch(
-                        patternIndex: index,
-                        captures: captures
-                    )
-                }
-                if start == position {
-                    break
-                }
-            }
-            return bestMatch
         }
+    }
+
+    /// Searches one pattern at a time, reusing each pattern's cached result
+    /// while it stays valid for the new position.
+    ///
+    /// - Parameters:
+    ///   - subject: The line to search.
+    ///   - position: The UTF-8 offset where matches may begin.
+    ///   - region: The region Oniguruma fills with capture offsets.
+    ///   - cache: This scanner's cached results for the subject.
+    /// - Returns: The leftmost match, preferring the earlier pattern on a
+    ///   tie, or `nil` when no pattern matches.
+    private func searchEachPattern(
+        in subject: ScannerSubject,
+        from position: Int,
+        region: UnsafeMutablePointer<OnigRegion>,
+        cache: inout [CachedSearch?]
+    ) -> ScannerMatch? {
+        var bestMatch: ScannerMatch?
+        var bestStart = Int.max
+        for index in regexes.indices {
+            let captures: [CaptureRange]?
+            if !dependsOnStartPosition[index],
+                let cached = cache[index],
+                cached.position <= position,
+                (cached.captures.map { $0[0].start >= position } ?? true)
+            {
+                captures = cached.captures
+            } else {
+                captures = search(
+                    regexes[index],
+                    in: subject,
+                    from: position,
+                    region: region
+                )
+                cache[index] = CachedSearch(position: position, captures: captures)
+            }
+
+            guard let captures else {
+                continue
+            }
+            let start = captures[0].start
+            if start < bestStart {
+                bestStart = start
+                bestMatch = ScannerMatch(patternIndex: index, captures: captures)
+            }
+            if start == position {
+                break
+            }
+        }
+        return bestMatch
     }
 
     /// Searches every pattern of the set in one pass.

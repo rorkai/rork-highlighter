@@ -200,6 +200,31 @@ struct RegexScannerTests {
         ScannerSubject(text + String(repeating: "~", count: RegexScanner.setSearchLimit))
     }
 
+    /// Confirms that searching another long line between two searches of
+    /// one line does not change the second answer.
+    ///
+    /// The `\K` pattern's cached match starts after text the pattern
+    /// consumed, so a fresh search from that position finds nothing. The
+    /// answer must therefore come from the line's own cache, whatever other
+    /// lines the scanner searched in between.
+    @Test
+    func keepsEachLinesResultsApart() throws {
+        let patterns = ["a", #"a\Kb"#]
+        let serialScanner = try RegexScanner(patterns: patterns)
+        let serialLine = Self.padded(" ab")
+        _ = serialScanner.findNextMatch(in: serialLine, from: 0)
+        let serial = serialScanner.findNextMatch(in: serialLine, from: 2)
+
+        let scanner = try RegexScanner(patterns: patterns)
+        let line = Self.padded(" ab")
+        _ = scanner.findNextMatch(in: line, from: 0)
+        _ = scanner.findNextMatch(in: Self.padded("zz"), from: 0)
+        let interleaved = scanner.findNextMatch(in: line, from: 2)
+
+        #expect(serial?.patternIndex == 1)
+        #expect(interleaved == serial)
+    }
+
     /// Confirms that concurrent searches through one scanner return the same
     /// results as serial ones, on short lines and on long lines that use the
     /// result cache.
