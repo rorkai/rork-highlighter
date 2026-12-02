@@ -196,14 +196,18 @@ async function generateTokenizerReferences() {
   }
   copyPackageGrammars(manifest.packageGrammars);
   const registry = createRegistry(loadFixtureGrammars());
-  for (const entry of manifest.cases) {
-    const count = await writeReference(
-      registry,
-      entry.scopeName,
-      join(tokenizerFixtureDirectory, entry.sample),
-      join(tokenizerFixtureDirectory, "References", `${entry.name}.json`),
-    );
-    console.log(`${entry.name}: ${count} tokens`);
+  try {
+    for (const entry of manifest.cases) {
+      const count = await writeReference(
+        registry,
+        entry.scopeName,
+        join(tokenizerFixtureDirectory, entry.sample),
+        join(tokenizerFixtureDirectory, "References", `${entry.name}.json`),
+      );
+      console.log(`${entry.name}: ${count} tokens`);
+    }
+  } finally {
+    registry.dispose();
   }
 }
 
@@ -226,13 +230,18 @@ async function generatePackReferences() {
         injectTo: grammar.injectTo,
       });
     }
-    const count = await writeReference(
-      createRegistry(visible),
-      grammarsByName.get(language.grammar).scopeName,
-      join(packFixtureDirectory, "Samples", `${language.id}.txt`),
-      join(packFixtureDirectory, "References", `${language.id}.json`),
-    );
-    console.log(`${language.id}: ${count} tokens`);
+    const registry = createRegistry(visible);
+    try {
+      const count = await writeReference(
+        registry,
+        grammarsByName.get(language.grammar).scopeName,
+        join(packFixtureDirectory, "Samples", `${language.id}.txt`),
+        join(packFixtureDirectory, "References", `${language.id}.json`),
+      );
+      console.log(`${language.id}: ${count} tokens`);
+    } finally {
+      registry.dispose();
+    }
   }
 }
 

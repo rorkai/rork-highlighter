@@ -89,4 +89,68 @@ struct TextMateGrammarPackTests {
             try TextMateGrammarPack(data: Data("not a pack".utf8))
         }
     }
+
+    /// Confirms that index entries pointing past the pack, or asking for a
+    /// length no stream could produce, are rejected when the pack opens.
+    ///
+    /// - Parameters:
+    ///   - offset: The entry's offset.
+    ///   - length: The entry's inflated length.
+    @Test(arguments: [
+        (Int.max, 1),
+        (0, -1),
+        (0, Int.max),
+    ])
+    func rejectsImpossibleEntries(offset: Int, length: Int) {
+        let index = """
+            {"schemaVersion":1,"languages":[],"grammars":[{"name":"a",\
+            "scopeName":"source.a","offset":\(offset),"compressedLength":1,\
+            "length":\(length),"injectTo":[]}]}
+            """
+        #expect(throws: TextMateError.self) {
+            try TextMateGrammarPack(data: Self.pack(index: Data(index.utf8), payload: Data([0])))
+        }
+    }
+
+    /// Confirms that a language fails to compile, rather than compiling
+    /// without a grammar it includes, when that grammar's stream is corrupt.
+    ///
+    /// - Throws: An error when the bundled pack cannot be read.
+    @Test
+    func reportsCorruptIncludedGrammar() throws {
+        let url = try #require(TextMateGrammarPack.bundledURL)
+        var data = try Data(contentsOf: url)
+        let headerLength = 12
+        let indexLength = data[8..<12].reversed().reduce(0) { $0 << 8 | Int($1) }
+        let index = try #require(
+            try JSONSerialization.jsonObject(
+                with: data[headerLength..<(headerLength + indexLength)])
+                as? [String: Any]
+        )
+        let grammars = try #require(index["grammars"] as? [[String: Any]])
+        let css = try #require(grammars.first { $0["name"] as? String == "css" })
+        let offset = try #require(css["offset"] as? Int)
+        let corrupted = headerLength + indexLength + offset + 8
+        data[corrupted] ^= 0xFF
+
+        let pack = try TextMateGrammarPack(data: data)
+        #expect(throws: TextMateError.self) {
+            try pack.grammar(forLanguage: "html")
+        }
+        #expect(try pack.grammar(forLanguage: "json") != nil)
+    }
+
+    /// Assembles a pack from an index and a payload.
+    ///
+    /// - Parameters:
+    ///   - index: The index's JSON.
+    ///   - payload: The bytes after the index.
+    /// - Returns: The pack's bytes.
+    private static func pack(index: Data, payload: Data) -> Data {
+        var data = Data("RHTMGP01".utf8)
+        withUnsafeBytes(of: UInt32(index.count).littleEndian) { data.append(contentsOf: $0) }
+        data.append(index)
+        data.append(payload)
+        return data
+    }
 }
