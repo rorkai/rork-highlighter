@@ -25,6 +25,8 @@
 #endif
 
 #if (canImport(UIKit) && !os(watchOS)) || canImport(AppKit)
+    import os
+
     @testable import RorkHighlighter
 
     /// Verifies complete and incremental rendering into TextKit storage.
@@ -67,6 +69,43 @@
             ) {
                 ranges.append(editedRange)
             }
+        }
+
+        /// Confirms the default font exists while another thread releases it.
+        ///
+        /// A nil font answers 0 for its point size, which is how a nil shows
+        /// through a nonnull font type.
+        @Test
+        func createsDefaultFontWhileAnotherThreadReleasesIt() {
+            let ready = DispatchSemaphore(value: 0)
+            let start = DispatchSemaphore(value: 0)
+            let finished = DispatchGroup()
+            let missingFonts = OSAllocatedUnfairLock(initialState: 0)
+            for _ in 0..<2 {
+                finished.enter()
+                Thread {
+                    ready.signal()
+                    start.wait()
+                    for _ in 0..<20_000 {
+                        autoreleasepool {
+                            let renderer = TextKitHighlightRenderer(
+                                theme: .rorkDark
+                            )
+                            if renderer.font.pointSize == 0 {
+                                missingFonts.withLock { $0 += 1 }
+                            }
+                        }
+                    }
+                    finished.leave()
+                }
+                .start()
+            }
+            ready.wait()
+            ready.wait()
+            start.signal()
+            start.signal()
+            finished.wait()
+            #expect(missingFonts.withLock { $0 } == 0)
         }
 
         /// Confirms complete rendering preserves caller-owned TextKit values.

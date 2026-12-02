@@ -90,7 +90,7 @@
                     .monospaced
                 )
             else {
-                return systemFont
+                return .userFixedPitchFont(ofSize: size) ?? systemFont
             }
             return CTFontCreateWithFontDescriptor(
                 descriptor as CTFontDescriptor,
