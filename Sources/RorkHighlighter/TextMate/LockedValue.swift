@@ -9,6 +9,9 @@
 /// Guards a mutable value with a lock so that shared engine objects stay
 /// `Sendable`.
 ///
+/// The value moves into the lock, and results leave it as values no one else
+/// holds, so the guarded state cannot be reached without the lock.
+///
 /// The package still supports operating systems that predate the standard
 /// library's `Mutex`, so this wrapper uses `os_unfair_lock` on Apple platforms
 /// and a POSIX mutex elsewhere.
@@ -27,7 +30,7 @@ final class LockedValue<Value>: @unchecked Sendable {
     /// Creates a lock around an initial value.
     ///
     /// - Parameter value: The value that later calls read and change.
-    init(_ value: Value) {
+    init(_ value: consuming sending Value) {
         self.value = value
         #if canImport(os)
             lock = .allocate(capacity: 1)
@@ -55,8 +58,8 @@ final class LockedValue<Value>: @unchecked Sendable {
     /// - Returns: The closure's result.
     /// - Throws: Whatever error the closure throws.
     func withLock<Result, Failure: Error>(
-        _ body: (inout Value) throws(Failure) -> Result
-    ) throws(Failure) -> Result {
+        _ body: (inout sending Value) throws(Failure) -> sending Result
+    ) throws(Failure) -> sending Result {
         #if canImport(os)
             os_unfair_lock_lock(lock)
             defer { os_unfair_lock_unlock(lock) }
