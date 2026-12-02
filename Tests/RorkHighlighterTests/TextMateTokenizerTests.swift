@@ -118,6 +118,42 @@ struct TextMateTokenizerTests {
         #expect(results.allSatisfy { $0 == expected })
     }
 
+    /// Confirms that regions nested far deeper than a task's stack allows
+    /// carry over to the next line and release without recursion.
+    @Test
+    func continuesDeeplyNestedRegions() async throws {
+        let json = #"""
+            {
+              "scopeName": "source.deep",
+              "patterns": [{ "include": "#paren" }],
+              "repository": {
+                "paren": {
+                  "begin": "\\(",
+                  "end": "\\)",
+                  "name": "meta.paren.deep",
+                  "patterns": [{ "include": "#paren" }]
+                }
+              }
+            }
+            """#
+        let grammar = try TextMateGrammar(
+            scopeName: "source.deep",
+            provider: GrammarCollection([RawGrammar(json: Array(json.utf8))])
+        )
+        let depth = 100_000
+        let (tokenCount, stateDepth) = try await Task.detached {
+            let opened = try grammar.tokenizeLine(
+                utf8: Array(repeating: UInt8(ascii: "("), count: depth),
+                after: nil
+            )
+            let next = try grammar.tokenizeLine(utf8: Array("x".utf8), after: opened.state)
+            return (next.tokens.count, next.state.depth)
+        }.value
+
+        #expect(tokenCount == 1)
+        #expect(stateDepth == depth + 1)
+    }
+
     /// Tokenizes a sample line by line the way the reference generator does.
     ///
     /// Lines split at line feed bytes and drop a trailing carriage return.

@@ -143,7 +143,7 @@ struct ScopeNameTemplate: Sendable {
             bytes[index] >= UInt8(ascii: "0"),
             bytes[index] <= UInt8(ascii: "9")
         {
-            value = value &* 10 &+ Int(bytes[index] - UInt8(ascii: "0"))
+            value = RegexSource.appendingDigit(bytes[index], to: value)
             index += 1
         }
         return index > start ? (value, index) : nil
