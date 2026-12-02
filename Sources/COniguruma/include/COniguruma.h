@@ -49,6 +49,24 @@ int c_oniguruma_search(
     OnigRegion *region
 );
 
+/// Searches a UTF-8 subject for the leftmost match of any pattern in a set
+/// at or after `start`.
+///
+/// At each position the patterns are tried in the order they were added, so
+/// the earlier pattern wins a tie. The whole subject stays visible to
+/// lookbehind assertions, and `\G` matches at `start`. Returns the index of
+/// the matching pattern and stores the match offset in `match_position`, or
+/// returns `ONIG_MISMATCH` or another negative error code. The match's
+/// groups are in the region that `onig_regset_get_region` returns for the
+/// index.
+int c_oniguruma_regset_search(
+    OnigRegSet *set,
+    const OnigUChar *subject,
+    size_t subject_length,
+    size_t start,
+    int *match_position
+);
+
 /// Writes a readable description of an Oniguruma error code.
 ///
 /// The text is NUL-terminated and truncated to fit `capacity` bytes. The

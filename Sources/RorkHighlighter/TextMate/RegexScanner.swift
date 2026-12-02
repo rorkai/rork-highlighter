@@ -2,9 +2,8 @@ import COniguruma
 
 /// Holds the UTF-8 text of one line while scanners search it.
 ///
-/// Scanners remember their latest result for each pattern. The subject is a
-/// reference type so that a scanner can tell a repeated search of the same
-/// line from a search of another line with equal text.
+/// The tokenizer searches one line many times, so the subject is a reference
+/// type that every search shares instead of copying the bytes.
 final class ScannerSubject: Sendable {
     /// Holds the UTF-8 code units that patterns match against.
     let bytes: [UInt8]
@@ -57,14 +56,22 @@ struct ScannerMatch: Hashable, Sendable {
 ///
 /// TextMate engines ask, at every position of a line, which of a rule's
 /// patterns matches first. The answer is the leftmost match, and the earlier
-/// pattern wins a tie. A pattern's previous result stays valid while it
-/// starts at or after the new position, so the scanner reuses it instead of
-/// searching again, the same way TextMate's reference engine does. Patterns
-/// that use `\G` depend on the start position and are always searched.
+/// pattern wins a tie. The scanner searches the way vscode-oniguruma 2.0.1
+/// does (2026-12-02). A line shorter than ``setSearchLimit`` bytes is
+/// searched with an Oniguruma regular expression set, which tries every
+/// pattern at each position and visits the line once. A longer line is
+/// searched one pattern at a time, and a pattern's previous result stays
+/// valid while it starts at or after the new position, so the scanner reuses
+/// it instead of searching again. Patterns that use `\G` depend on the start
+/// position and are always searched.
 ///
 /// A scanner is safe to share across tasks. A lock serializes searches,
-/// because the result cache and Oniguruma's match region are mutable.
+/// because the result cache and Oniguruma's match regions are mutable.
 final class RegexScanner: @unchecked Sendable {
+    /// Holds the line length in bytes from which searching one pattern at a
+    /// time with cached results beats the set.
+    static let setSearchLimit = 1_000
+
     /// Remembers what one pattern returned for the current subject.
     private struct CachedResult {
         /// Holds the position the search started from.
@@ -76,7 +83,11 @@ final class RegexScanner: @unchecked Sendable {
 
     /// Holds the scanner's mutable search state.
     private struct SearchState {
-        /// Points to the region Oniguruma fills during each search.
+        /// Points to the set, which owns the compiled patterns and the
+        /// region of each.
+        let set: OpaquePointer
+
+        /// Points to the region that searches of one pattern fill.
         let region: UnsafeMutablePointer<OnigRegion>
 
         /// Holds the subject that the cached results belong to.
@@ -86,13 +97,13 @@ final class RegexScanner: @unchecked Sendable {
         var results: [CachedResult?]
     }
 
-    /// Holds the compiled patterns in priority order.
+    /// Holds the compiled patterns in priority order, which the set owns.
     private let regexes: [OnigRegex]
 
     /// Records which patterns contain `\G` and must never reuse a result.
     private let dependsOnStartPosition: [Bool]
 
-    /// Guards the region and the cached results.
+    /// Guards the set, the region, and the cached results.
     private let state: LockedValue<SearchState>
 
     /// Compiles every pattern of a scanner.
@@ -114,13 +125,22 @@ final class RegexScanner: @unchecked Sendable {
             throw error
         }
 
-        guard let region = onig_region_new() else {
-            for regex in regexes {
-                onig_free(regex)
+        var set: OpaquePointer?
+        var members: [OnigRegex?] = regexes
+        let status = members.withUnsafeMutableBufferPointer { buffer in
+            onig_regset_new(&set, Int32(buffer.count), buffer.baseAddress)
+        }
+        guard status == ONIG_NORMAL, let set, let region = onig_region_new() else {
+            if let set {
+                onig_regset_free(set)
+            } else {
+                for regex in regexes {
+                    onig_free(regex)
+                }
             }
             throw RegexCompilationError(
                 pattern: "",
-                message: "Oniguruma could not allocate a match region."
+                message: "Oniguruma could not allocate a set of \(patterns.count) patterns."
             )
         }
 
@@ -128,6 +148,7 @@ final class RegexScanner: @unchecked Sendable {
         self.dependsOnStartPosition = patterns.map { $0.contains("\\G") }
         self.state = LockedValue(
             SearchState(
+                set: set,
                 region: region,
                 subject: nil,
                 results: Array(repeating: nil, count: patterns.count)
@@ -135,12 +156,10 @@ final class RegexScanner: @unchecked Sendable {
         )
     }
 
-    /// Frees the compiled patterns and the match region.
+    /// Frees the set with its compiled patterns, and the region.
     deinit {
-        for regex in regexes {
-            onig_free(regex)
-        }
         state.withLock { state in
+            onig_regset_free(state.set)
             onig_region_free(state.region, 1)
         }
     }
@@ -156,12 +175,18 @@ final class RegexScanner: @unchecked Sendable {
     ///   - subject: The line to search.
     ///   - position: The UTF-8 offset where matches may begin.
     /// - Returns: The leftmost match, preferring the earlier pattern on a
-    ///   tie, or `nil` when no pattern matches.
+    ///   tie, or `nil` when no pattern matches. A search that Oniguruma
+    ///   aborts, for example on its backtracking limit, also counts as no
+    ///   match.
     func findNextMatch(
         in subject: ScannerSubject,
         from position: Int
     ) -> ScannerMatch? {
         state.withLock { state in
+            if subject.bytes.count < Self.setSearchLimit {
+                return searchSet(state.set, in: subject, from: position)
+            }
+
             if state.subject !== subject {
                 state.subject = subject
                 for index in state.results.indices {
@@ -211,6 +236,41 @@ final class RegexScanner: @unchecked Sendable {
         }
     }
 
+    /// Searches every pattern of the set in one pass.
+    ///
+    /// - Parameters:
+    ///   - set: The set of compiled patterns.
+    ///   - subject: The line to search.
+    ///   - position: The UTF-8 offset where the match may begin.
+    /// - Returns: The leftmost match, or `nil` when no pattern matches.
+    private func searchSet(
+        _ set: OpaquePointer,
+        in subject: ScannerSubject,
+        from position: Int
+    ) -> ScannerMatch? {
+        var matchPosition: Int32 = 0
+        let index = subject.bytes.withUnsafeBufferPointer { buffer in
+            guard let baseAddress = buffer.baseAddress else {
+                return withUnsafePointer(to: UInt8(0)) { emptySubject in
+                    c_oniguruma_regset_search(set, emptySubject, 0, 0, &matchPosition)
+                }
+            }
+            return c_oniguruma_regset_search(
+                set,
+                baseAddress,
+                buffer.count,
+                position,
+                &matchPosition
+            )
+        }
+        guard index >= 0, let region = onig_regset_get_region(set, index) else {
+            return nil
+        }
+        return Self.captures(in: region).map {
+            ScannerMatch(patternIndex: Int(index), captures: $0)
+        }
+    }
+
     /// Searches with one compiled pattern and copies its capture groups.
     ///
     /// - Parameters:
@@ -219,8 +279,7 @@ final class RegexScanner: @unchecked Sendable {
     ///   - position: The UTF-8 offset where the match may begin.
     ///   - region: The region Oniguruma fills with capture offsets.
     /// - Returns: The whole match and its groups, or `nil` when the pattern
-    ///   does not match. A search that Oniguruma aborts, for example on its
-    ///   backtracking limit, also counts as no match.
+    ///   does not match.
     private func search(
         _ regex: OnigRegex,
         in subject: ScannerSubject,
@@ -244,7 +303,16 @@ final class RegexScanner: @unchecked Sendable {
         guard status >= 0 else {
             return nil
         }
+        return Self.captures(in: region)
+    }
 
+    /// Copies the whole match and every group out of a region.
+    ///
+    /// - Parameter region: The region of a successful search.
+    /// - Returns: The captures, or `nil` when the region holds none.
+    private static func captures(
+        in region: UnsafeMutablePointer<OnigRegion>
+    ) -> [CaptureRange]? {
         let count = Int(region.pointee.num_regs)
         guard count > 0,
             let begins = region.pointee.beg,
