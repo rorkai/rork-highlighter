@@ -36,6 +36,9 @@ int c_oniguruma_search(
     size_t start,
     OnigRegion *region
 ) {
+    if (start > subject_length) {
+        return ONIG_MISMATCH;
+    }
     const OnigUChar *end = subject + subject_length;
     return onig_search(
         regex,
@@ -55,6 +58,9 @@ int c_oniguruma_regset_search(
     size_t start,
     int *match_position
 ) {
+    if (start > subject_length) {
+        return ONIG_MISMATCH;
+    }
     const OnigUChar *end = subject + subject_length;
     return onig_regset_search(
         set,

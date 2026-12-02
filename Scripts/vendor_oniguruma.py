@@ -173,6 +173,8 @@ def verify_sources() -> list[str]:
         failures.append("Oniguruma.lock.json records a different version.")
     if lock.get("archiveSHA256") != ARCHIVE_SHA256:
         failures.append("Oniguruma.lock.json records a different archive.")
+    if lock.get("archiveURL") != ARCHIVE_URL:
+        failures.append("Oniguruma.lock.json records a different archive URL.")
 
     expected = lock.get("files")
     if not isinstance(expected, dict):
@@ -189,6 +191,21 @@ def verify_sources() -> list[str]:
     notices = NOTICES_PATH.read_text(encoding="utf-8")
     if f"Oniguruma {VERSION}" not in notices:
         failures.append(f"THIRD_PARTY_NOTICES.md omits Oniguruma {VERSION}.")
+    if ARCHIVE_SHA256 not in notices:
+        failures.append("THIRD_PARTY_NOTICES.md omits the archive digest.")
+    license_text = (REPOSITORY_ROOT / TARGET_PATH / "COPYING").read_text(
+        encoding="utf-8"
+    )
+    # The notice quotes the license from its copyright line, without the
+    # file's own heading, and may wrap it differently.
+    license_body = " ".join(license_text[license_text.index("Copyright"):].split())
+    section_start = notices.find("## Oniguruma")
+    section_end = notices.find("\n## ", section_start + 1)
+    section = notices[section_start:] if section_end < 0 else notices[section_start:section_end]
+    if section_start < 0 or license_body not in " ".join(section.split()):
+        failures.append(
+            "THIRD_PARTY_NOTICES.md does not quote Oniguruma's license in full."
+        )
     return failures
 
 
