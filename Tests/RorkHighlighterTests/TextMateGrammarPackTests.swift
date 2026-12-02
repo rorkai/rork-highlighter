@@ -90,17 +90,21 @@ struct TextMateGrammarPackTests {
         }
     }
 
+    /// Lists index entries, as an offset and an inflated length, that no
+    /// valid pack contains.
+    static let impossibleEntries = [
+        (offset: Int.max, length: 1),
+        (offset: 0, length: -1),
+        (offset: 0, length: Int.max),
+    ]
+
     /// Confirms that index entries pointing past the pack, or asking for a
     /// length no stream could produce, are rejected when the pack opens.
     ///
     /// - Parameters:
     ///   - offset: The entry's offset.
     ///   - length: The entry's inflated length.
-    @Test(arguments: [
-        (Int.max, 1),
-        (0, -1),
-        (0, Int.max),
-    ])
+    @Test(arguments: impossibleEntries)
     func rejectsImpossibleEntries(offset: Int, length: Int) {
         let index = """
             {"schemaVersion":1,"languages":[],"grammars":[{"name":"a",\
