@@ -15,3 +15,4 @@ Tests/RorkHighlighterTests/Fixtures/TextMate/References/** linguist-generated
 Tools/TextMate/package-lock.json linguist-generated
 TextMateGrammars.lock.json linguist-generated
 Tests/RorkHighlighterTests/Fixtures/TextMatePack/References/** linguist-generated
+Tests/RorkHighlighterTests/Fixtures/TextMate/Samples/swift-crlf.txt -text
