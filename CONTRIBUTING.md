@@ -91,6 +91,14 @@ make textmate-references
 
 `make check` verifies the pack against its lock without accessing the network.
 
+## Highlight names
+
+`HighlightScopeMap` turns TextMate scopes into the highlight names that themes
+style, such as `keyword` or `string.escape`. A token takes the name of its
+innermost scope that a rule covers, and the longest matching rule wins. When a
+grammar's tokens get the wrong color, change the rule rather than the themes,
+and compare the result in the light and dark themes.
+
 ## Validation
 
 Run the full validation before opening a pull request:
