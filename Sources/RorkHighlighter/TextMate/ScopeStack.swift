@@ -5,7 +5,10 @@
 /// allocates one node and never copies the path.
 final class ScopeStack: Sendable {
     /// Holds the enclosing scopes, or `nil` for the grammar's root scope.
-    let parent: ScopeStack?
+    ///
+    /// Only `deinit` writes it, and only on nodes nothing else references,
+    /// so readers never race with the write.
+    nonisolated(unsafe) private(set) var parent: ScopeStack?
 
     /// Holds the innermost scope name.
     let scopeName: String
@@ -18,6 +21,21 @@ final class ScopeStack: Sendable {
     init(parent: ScopeStack?, scopeName: String) {
         self.parent = parent
         self.scopeName = scopeName
+    }
+
+    /// Releases the enclosing scopes one at a time.
+    ///
+    /// A document can nest regions as deep as it likes, and releasing a long
+    /// chain recursively would overflow the stack of a task's thread.
+    deinit {
+        guard var node = parent else {
+            return
+        }
+        parent = nil
+        while isKnownUniquelyReferenced(&node), let next = node.parent {
+            node.parent = nil
+            node = next
+        }
     }
 
     /// Returns the path extended by a space-separated list of scopes.
@@ -65,7 +83,9 @@ final class ScopeStack: Sendable {
             if lhs === rhs {
                 return true
             }
-            guard let left = lhs, let right = rhs, left.scopeName == right.scopeName else {
+            guard let left = lhs, let right = rhs,
+                left.scopeName.utf8.elementsEqual(right.scopeName.utf8)
+            else {
                 return false
             }
             lhs = left.parent
@@ -81,7 +101,10 @@ final class ScopeStack: Sendable {
 /// line's tokens depend only on the line and the state before it.
 final class StateStack: Sendable {
     /// Holds the enclosing regions, or `nil` for the root.
-    let parent: StateStack?
+    ///
+    /// Only `deinit` writes it, and only on nodes nothing else references,
+    /// so readers never race with the write.
+    nonisolated(unsafe) private(set) var parent: StateStack?
 
     /// Identifies the rule of the innermost open region.
     let ruleID: Int
@@ -140,6 +163,21 @@ final class StateStack: Sendable {
         self.nameScopes = nameScopes
         self.contentNameScopes = contentNameScopes
         self.depth = (parent?.depth ?? 0) + 1
+    }
+
+    /// Releases the enclosing regions one at a time.
+    ///
+    /// A document can nest regions as deep as it likes, and releasing a long
+    /// chain recursively would overflow the stack of a task's thread.
+    deinit {
+        guard var node = parent else {
+            return
+        }
+        parent = nil
+        while isKnownUniquelyReferenced(&node), let next = node.parent {
+            node.parent = nil
+            node = next
+        }
     }
 
     /// Opens a nested region.
@@ -204,7 +242,7 @@ final class StateStack: Sendable {
     /// - Parameter endRule: The pattern with back-references resolved.
     /// - Returns: The updated state, or this state when nothing changes.
     func replacingEndRule(_ endRule: String) -> StateStack {
-        if self.endRule == endRule {
+        if self.endRule?.utf8.elementsEqual(endRule.utf8) == true {
             return self
         }
         return StateStack(
@@ -222,23 +260,36 @@ final class StateStack: Sendable {
     /// Returns the state with line positions cleared for a new line.
     ///
     /// Positions only describe the line on which a region opened. The
-    /// reference engine clears them in place, and this copy shares every
-    /// node that already has them cleared.
+    /// reference engine clears them in place, and this copy shares the
+    /// outermost nodes that already have them cleared. It walks the chain in
+    /// a loop because regions can nest deeper than a thread's stack allows.
     var resettingPositions: StateStack {
-        let resetParent = parent?.resettingPositions
-        if resetParent === parent, enterPosition == -1, anchorPosition == -1 {
-            return self
+        var chain: [StateStack] = []
+        var node: StateStack? = self
+        while let current = node {
+            chain.append(current)
+            node = current.parent
         }
-        return StateStack(
-            parent: resetParent,
-            ruleID: ruleID,
-            enterPosition: -1,
-            anchorPosition: -1,
-            beginRuleCapturedEOL: beginRuleCapturedEOL,
-            endRule: endRule,
-            nameScopes: nameScopes,
-            contentNameScopes: contentNameScopes
-        )
+        var result: StateStack?
+        var isShared = true
+        for original in chain.reversed() {
+            if isShared, original.enterPosition == -1, original.anchorPosition == -1 {
+                result = original
+                continue
+            }
+            isShared = false
+            result = StateStack(
+                parent: result,
+                ruleID: original.ruleID,
+                enterPosition: -1,
+                anchorPosition: -1,
+                beginRuleCapturedEOL: original.beginRuleCapturedEOL,
+                endRule: original.endRule,
+                nameScopes: original.nameScopes,
+                contentNameScopes: original.contentNameScopes
+            )
+        }
+        return result ?? self
     }
 
     /// Reports whether an enclosing region that opened at the same position
@@ -276,7 +327,7 @@ final class StateStack: Sendable {
             guard let left = lhs, let right = rhs,
                 left.depth == right.depth,
                 left.ruleID == right.ruleID,
-                left.endRule == right.endRule
+                Self.haveSameBytes(left.endRule, right.endRule)
             else {
                 return false
             }
@@ -284,5 +335,26 @@ final class StateStack: Sendable {
             rhs = right.parent
         }
         return ScopeStack.haveSameScopes(contentNameScopes, other.contentNameScopes)
+    }
+
+    /// Compares two optional patterns by their UTF-8 bytes.
+    ///
+    /// Patterns resolved from document text can differ only in Unicode
+    /// normalization, which Swift's string equality ignores and Oniguruma
+    /// does not.
+    ///
+    /// - Parameters:
+    ///   - lhs: A pattern.
+    ///   - rhs: Another pattern.
+    /// - Returns: `true` when both are `nil` or have the same bytes.
+    private static func haveSameBytes(_ lhs: String?, _ rhs: String?) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil):
+            true
+        case let (lhs?, rhs?):
+            lhs.utf8.elementsEqual(rhs.utf8)
+        default:
+            false
+        }
     }
 }

@@ -139,7 +139,53 @@ private struct JSONParser {
         }
     }
 
-    /// Parses an object and keeps its members in source order.
+    /// Orders object members the way `JSON.parse` builds a JavaScript
+    /// object.
+    ///
+    /// The reference engine reads grammars as JavaScript objects, and the
+    /// order of `injections` decides which of two equal matches wins. A
+    /// repeated key keeps its first position and takes its last value. Keys
+    /// that are array indices come first in numeric order, then the other
+    /// keys in the order they first appear. Keys compare by their exact
+    /// UTF-8 bytes, as JavaScript compares code units.
+    ///
+    /// - Parameter members: The members in source order.
+    /// - Returns: The members in JavaScript property order.
+    static func javaScriptOrder(
+        _ members: [(key: String, value: JSONValue)]
+    ) -> [(key: String, value: JSONValue)] {
+        var positions: [[UInt8]: Int] = [:]
+        var unique: [(key: String, value: JSONValue)] = []
+        for member in members {
+            let bytes = Array(member.key.utf8)
+            if let position = positions[bytes] {
+                unique[position].value = member.value
+            } else {
+                positions[bytes] = unique.count
+                unique.append(member)
+            }
+        }
+        let indices = unique.compactMap { member in
+            arrayIndex(member.key).map { (index: $0, member: member) }
+        }
+        let others = unique.filter { arrayIndex($0.key) == nil }
+        return indices.sorted { $0.index < $1.index }.map(\.member) + others
+    }
+
+    /// Reads a key that JavaScript treats as an array index.
+    ///
+    /// - Parameter key: An object key.
+    /// - Returns: The index for a canonical decimal number below 2³² − 1, or
+    ///   `nil` for any other key.
+    private static func arrayIndex(_ key: String) -> UInt32? {
+        guard let value = UInt32(key), value < UInt32.max, String(value) == key else {
+            return nil
+        }
+        return value
+    }
+
+    /// Parses an object and orders its members as a JavaScript object
+    /// would.
     ///
     /// - Returns: The parsed object.
     /// - Throws: ``JSONParsingError`` when the object is malformed.
@@ -172,7 +218,7 @@ private struct JSONParser {
                 offset += 1
             } else if bytes[offset] == UInt8(ascii: "}") {
                 offset += 1
-                return .object(members)
+                return .object(Self.javaScriptOrder(members))
             } else {
                 throw error("Expected a comma or a closing brace.")
             }

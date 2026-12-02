@@ -14,14 +14,19 @@ struct GrammarCollection: GrammarProvider {
     /// Creates a collection.
     ///
     /// - Parameter grammars: The grammars in priority order. A later grammar
-    ///   with the same scope replaces an earlier one.
+    ///   with the same scope replaces an earlier one and takes its place in
+    ///   the order, as a JavaScript `Map` does when a registry sets a key
+    ///   again.
     init(_ grammars: [RawGrammar]) {
         var byScope: [String: RawGrammar] = [:]
+        var scopeOrder: [String] = []
         for grammar in grammars {
-            byScope[grammar.scopeName] = grammar
+            if byScope.updateValue(grammar, forKey: grammar.scopeName) == nil {
+                scopeOrder.append(grammar.scopeName)
+            }
         }
         self.grammars = byScope
-        injectors = grammars.filter { !$0.injectTo.isEmpty && byScope[$0.scopeName] === $0 }
+        injectors = scopeOrder.compactMap { byScope[$0] }.filter { !$0.injectTo.isEmpty }
     }
 
     /// Returns the grammar registered for a scope name.

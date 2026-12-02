@@ -131,13 +131,15 @@ private enum IncludeReference {
         } else if include == "$self" {
             self = .selfReference
         } else if let separator = include.firstIndex(of: "#") {
+            let name = String(include[include.index(after: separator)...])
             if separator == include.startIndex {
-                self = .relative(String(include[include.index(after: separator)...]))
+                self = .relative(name)
+            } else if name.isEmpty {
+                // vscode-textmate 9.4.0 treats an empty name after `#` as
+                // absent and includes the grammar's top level (2026-12-02).
+                self = .topLevel(String(include[..<separator]))
             } else {
-                self = .topLevelRepository(
-                    String(include[..<separator]),
-                    String(include[include.index(after: separator)...])
-                )
+                self = .topLevelRepository(String(include[..<separator]), name)
             }
         } else {
             self = .topLevel(include)
