@@ -1,0 +1,5 @@
+{
+  "name": "Parity Embedded",
+  "scopeName": "source.parity-embedded",
+  "patterns": [{ "match": "\\bEMB\\b", "name": "constant.other.embedded.parity-embedded" }]
+}

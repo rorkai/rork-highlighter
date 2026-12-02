@@ -208,6 +208,10 @@ final class TextMateGrammar: Sendable {
 }
 
 /// Names one list of patterns in the scanner cache.
+///
+/// Keys compare resolved patterns by their UTF-8 bytes. Swift's string
+/// equality treats canonically equivalent text as equal, but `é` and `e`
+/// with a combining accent compile to patterns that match different input.
 private struct ScannerKey: Hashable {
     /// Identifies the rule the patterns belong to.
     let ruleID: Int
@@ -219,6 +223,43 @@ private struct ScannerKey: Hashable {
     /// Holds the `end` or `while` pattern with back-references resolved, or
     /// `nil` when the pattern has none.
     let resolvedPattern: String?
+
+    /// Holds the resolved pattern's UTF-8 bytes, which equality and hashing
+    /// use.
+    private let resolvedBytes: [UInt8]?
+
+    /// Creates a key.
+    ///
+    /// - Parameters:
+    ///   - ruleID: The rule the patterns belong to.
+    ///   - isWhile: Whether the list is a `while` check.
+    ///   - resolvedPattern: The resolved `end` or `while` pattern, if any.
+    init(ruleID: Int, isWhile: Bool, resolvedPattern: String?) {
+        self.ruleID = ruleID
+        self.isWhile = isWhile
+        self.resolvedPattern = resolvedPattern
+        self.resolvedBytes = resolvedPattern.map { Array($0.utf8) }
+    }
+
+    /// Compares two keys by rule, kind, and the resolved pattern's bytes.
+    ///
+    /// - Parameters:
+    ///   - lhs: A key.
+    ///   - rhs: Another key.
+    /// - Returns: `true` when both name the same pattern list.
+    static func == (lhs: ScannerKey, rhs: ScannerKey) -> Bool {
+        lhs.ruleID == rhs.ruleID && lhs.isWhile == rhs.isWhile
+            && lhs.resolvedBytes == rhs.resolvedBytes
+    }
+
+    /// Hashes the rule, kind, and the resolved pattern's bytes.
+    ///
+    /// - Parameter hasher: The hasher to feed.
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(ruleID)
+        hasher.combine(isWhile)
+        hasher.combine(resolvedBytes)
+    }
 }
 
 /// Holds one list of patterns and its compiled scanners.

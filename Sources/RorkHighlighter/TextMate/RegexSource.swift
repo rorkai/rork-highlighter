@@ -156,7 +156,7 @@ struct RegexSource: Sendable {
                 var end = index + 1
                 var group = 0
                 while end < bytes.count, Self.isDigit(bytes[end]) {
-                    group = group &* 10 &+ Int(bytes[end] - UInt8(ascii: "0"))
+                    group = Self.appendingDigit(bytes[end], to: group)
                     end += 1
                 }
                 if group < captures.count {
@@ -174,9 +174,10 @@ struct RegexSource: Sendable {
 
     /// Escapes text so that a pattern matches it literally.
     ///
-    /// The escaped set matches the reference engine's, including commas,
-    /// number signs, and every character JavaScript classifies as
-    /// whitespace.
+    /// The escaped set is the one vscode-textmate 9.4.0 escapes
+    /// (2026-12-02). Other characters, including whitespace and `#`, stay as
+    /// they are, so an extended-mode `end` pattern ignores captured spaces
+    /// exactly as the reference engine does.
     ///
     /// - Parameter text: The captured text.
     /// - Returns: The text with each special character preceded by a
@@ -185,12 +186,27 @@ struct RegexSource: Sendable {
         var output = ""
         output.reserveCapacity(text.utf8.count)
         for scalar in text.unicodeScalars {
-            if specialCharacters.contains(scalar) || isJavaScriptWhitespace(scalar) {
+            if specialCharacters.contains(scalar) {
                 output.append("\\")
             }
             output.unicodeScalars.append(scalar)
         }
         return output
+    }
+
+    /// Adds one decimal digit to a group number, saturating instead of
+    /// wrapping so that an oversized number stays out of range.
+    ///
+    /// - Parameters:
+    ///   - digit: An ASCII digit.
+    ///   - value: The number parsed so far.
+    /// - Returns: The extended number, or `Int.max` once it no longer fits.
+    static func appendingDigit(_ digit: UInt8, to value: Int) -> Int {
+        let (shifted, shiftOverflow) = value.multipliedReportingOverflow(by: 10)
+        let (sum, sumOverflow) = shifted.addingReportingOverflow(
+            Int(digit - UInt8(ascii: "0"))
+        )
+        return shiftOverflow || sumOverflow ? Int.max : sum
     }
 
     /// Reports whether a pattern contains a backslash followed by a digit.
@@ -216,25 +232,9 @@ struct RegexSource: Sendable {
         byte >= UInt8(ascii: "0") && byte <= UInt8(ascii: "9")
     }
 
-    /// Reports whether JavaScript's `\s` matches a scalar.
-    ///
-    /// - Parameter scalar: The scalar to classify.
-    /// - Returns: `true` for ECMAScript white space and line terminators.
-    private static func isJavaScriptWhitespace(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.value {
-        case 0x09...0x0D, 0x20, 0xA0, 0x1680, 0x2000...0x200A, 0x2028, 0x2029,
-            0x202F, 0x205F, 0x3000, 0xFEFF:
-            true
-        default:
-            false
-        }
-    }
-
-    /// Lists the characters the reference engine escapes besides
-    /// whitespace.
+    /// Lists the characters vscode-textmate 9.4.0 escapes in captured text.
     private static let specialCharacters: Set<Unicode.Scalar> = [
-        "-", "\\", "{", "}", "*", "+", "?", "|", "^", "$", ".", ",", "[", "]",
-        "(", ")", "#",
+        "\\", "|", "(", "[", "{", "}", "]", ")", ".", "?", "*", "+", "^", "$",
     ]
 
     /// Holds the replacement for `\z`, which must not match before the line
