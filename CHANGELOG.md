@@ -3,6 +3,53 @@
 This document records the user-visible changes in each Rork Highlighter
 release.
 
+## 0.5.0 - Unreleased
+
+### Changed
+
+- Highlighting now uses TextMate grammars from tm-grammars 1.32.22 on a
+  vendored Oniguruma 6.9.10 instead of Tree-sitter parsers. The 36 bundled
+  languages keep their identifiers, aliases, and file mappings, and their 42
+  grammars ship as one compressed 331,617-byte resource. The library's code no
+  longer grows with each language.
+- Highlight names come from TextMate scopes through a fixed map to the names
+  the themes already style, so existing themes keep working. Some tokens change
+  color. Calls, JSX tags, and Kotlin packages gain colors, while Swift property
+  declarations and custom type names that the grammar leaves unscoped render in
+  the base color.
+- Spans produced by the highlighter no longer overlap.
+- `HighlightSnapshot.stableUTF16Length` is now the start of the last line,
+  because appending text can change only that line.
+- `HighlightSession` tokenizes again from the first edited line until a line
+  ends in its previous state, and `HighlightUpdate.invalidatedRanges` reports
+  those lines.
+- Linux builds need the zlib development headers.
+
+### Added
+
+- Added `HighlightLanguage.init(id:displayName:aliases:fileExtensions:filenames:grammar:embeddedGrammars:)`,
+  which registers a custom language from a TextMate grammar in JSON together
+  with the grammars it embeds.
+- Added `HighlighterError.invalidGrammar(language:message:)` for a grammar or
+  pattern that cannot be read or compiled.
+
+### Removed
+
+- Removed the Tree-sitter `HighlightLanguage` initializer that took a parser
+  pointer and query sources, and `LanguageQueryKind`.
+- Removed `HighlighterConfiguration`, `Highlighter.configuration`, and the
+  `configuration` parameters of `Highlighter.init(configuration:)` and
+  `Highlighter.init(catalog:configuration:)`. Use `Highlighter()` and
+  `Highlighter(catalog:)`.
+- Removed the `HighlighterError` cases `missingHighlightsQuery`,
+  `invalidQuery`, `incompatibleLanguageABI`, `bundledCatalogInitializationFailed`,
+  `missingParser`, `parsingFailed`, `highlightingFailed`, and
+  `documentTooLarge`.
+- Removed the swift-tree-sitter dependency, the bundled parser target, and the
+  query resources.
+- GraphQL inside JavaScript tagged templates is no longer highlighted, because
+  the bundled grammars have no such injection.
+
 ## 0.4.0 - 2026-08-24
 
 ### Added

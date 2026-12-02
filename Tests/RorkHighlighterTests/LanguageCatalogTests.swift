@@ -7,7 +7,7 @@ import Testing
 @Suite
 struct LanguageCatalogTests {
     /// Confirms identifiers normalize spelling used by file metadata and
-    /// injection queries.
+    /// callers.
     @Test
     func normalizesLanguageIdentifiers() {
         #expect(LanguageID("  JSON\n") == .json)
@@ -52,16 +52,20 @@ struct LanguageCatalogTests {
         #expect(catalog.language(forFileExtension: ".MM")?.id == .objectiveC)
     }
 
-    /// Confirms audited Swift metadata skips injection work only when comments
-    /// and regular-expression literals are impossible.
+    /// Confirms every bundled identifier constant names a language in the
+    /// standard catalog, and every catalog language has a constant.
     @Test
-    func preflightsBundledSwiftInjections() throws {
+    func matchesBundledIdentifierConstants() throws {
         let catalog = try LanguageCatalog.standard()
-        let swift = try #require(catalog.language(for: .swift))
+        let constants: Set<LanguageID> = [
+            .astro, .bash, .c, .cpp, .css, .dockerfile, .dotenv, .go, .graphql,
+            .groovy, .html, .java, .javascript, .jsdoc, .json, .json5, .kotlin,
+            .markdown, .markdownInline, .mdx, .objectiveC, .properties, .python,
+            .regex, .ruby, .rust, .scss, .sql, .svelte, .swift, .toml, .tsx,
+            .typescript, .vue, .xml, .yaml,
+        ]
 
-        #expect(swift.canSkipInjections(in: "let value = 42"))
-        #expect(!swift.canSkipInjections(in: "// A comment"))
-        #expect(!swift.canSkipInjections(in: #"let value = /a+/"#))
+        #expect(Set(catalog.languages.map(\.id)) == constants)
     }
 
     /// Confirms ambiguous canonical definitions fail during catalog
@@ -75,20 +79,6 @@ struct LanguageCatalogTests {
 
         #expect(throws: HighlighterError.duplicateLanguage(.json)) {
             try LanguageCatalog(languages: [json, json])
-        }
-    }
-
-    /// Confirms optional C parser pointers fail without requiring consumer
-    /// force unwraps.
-    @Test
-    func rejectsMissingParser() {
-        #expect(throws: HighlighterError.missingParser("example")) {
-            try HighlightLanguage(
-                id: "example",
-                displayName: "Example",
-                treeSitterLanguage: nil,
-                highlightsQuery: "(identifier) @variable"
-            )
         }
     }
 }

@@ -6,10 +6,10 @@ import Testing
 /// Verifies incremental document edits and actor-isolated state.
 @Suite
 struct HighlightSessionTests {
-    /// Confirms an edit increments the revision and reuses the document
-    /// session to produce updated captures.
+    /// Confirms an edit increments the revision and produces the highlights
+    /// of the new text.
     @Test
-    func reparsesIncrementalEdit() async throws {
+    func tokenizesIncrementalEdit() async throws {
         let highlighter = try Highlighter()
         let source = #"{"value":1}"#
         let session = try highlighter.makeSession(source, as: .json)
@@ -33,10 +33,10 @@ struct HighlightSessionTests {
         #expect(await session.currentRevision == 1)
     }
 
-    /// Confirms multiline edits after non-BMP text use correct Tree-sitter byte
-    /// points.
+    /// Confirms multiline edits after non-BMP text land at the right UTF-8
+    /// offsets.
     @Test
-    func reparsesMultilineEditAfterUnicode() async throws {
+    func tokenizesMultilineEditAfterUnicode() async throws {
         let highlighter = try Highlighter()
         let source = """
             let emoji = "😀"; let count = 1
@@ -69,7 +69,12 @@ struct HighlightSessionTests {
 
         #expect(update.snapshot.text == expectedText)
         #expect(update.snapshot.highlights == expectedSnapshot.highlights)
-        #expect(!update.invalidatedRanges.isEmpty)
+        let unchangedLine = (expectedText as NSString).range(of: "let enabled")
+        #expect(
+            update.invalidatedRanges == [
+                UTF16Range(location: 0, length: unchangedLine.location)
+            ]
+        )
     }
 
     /// Confirms sequential insertions, replacements, and deletions remain
@@ -148,10 +153,10 @@ struct HighlightSessionTests {
         )
     }
 
-    /// Confirms changed injection layers remain identical to a complete HTML
-    /// highlight after embedded JavaScript and CSS edits.
+    /// Confirms embedded JavaScript and CSS edits remain identical to a
+    /// complete HTML highlight.
     @Test
-    func matchesOneShotHighlightingAcrossInjectionEdits() async throws {
+    func matchesOneShotHighlightingAcrossEmbeddedEdits() async throws {
         let highlighter = try Highlighter()
         let initialSource = """
             <main>
@@ -191,7 +196,7 @@ struct HighlightSessionTests {
         )
     }
 
-    /// Confirms deleting the complete document clears every cached capture.
+    /// Confirms deleting the complete document clears every cached span.
     @Test
     func clearsHighlightsWhenDocumentBecomesEmpty() async throws {
         let highlighter = try Highlighter()
@@ -210,7 +215,7 @@ struct HighlightSessionTests {
     }
 
     /// Confirms a range that splits a surrogate pair is rejected before
-    /// mutating parser state.
+    /// changing the document.
     @Test
     func rejectsSplitUnicodeScalar() async throws {
         let highlighter = try Highlighter()

@@ -1,13 +1,12 @@
 import Foundation
-import SwiftTreeSitter
 import Testing
 
 @testable import RorkHighlighter
 
-/// Verifies one-shot Tree-sitter highlighting through the public API.
+/// Verifies one-shot highlighting through the public API.
 @Suite
 struct HighlighterTests {
-    /// Confirms bundled JSON produces stable Tree-sitter capture scopes.
+    /// Confirms bundled JSON produces the highlight names themes expect.
     @Test
     func highlightsJSON() throws {
         let highlighter = try Highlighter()
@@ -24,75 +23,6 @@ struct HighlighterTests {
         #expect(scopes.contains("number"))
         #expect(scopes.contains("constant.builtin"))
         #expect(snapshot.highlights == snapshot.highlights.sorted())
-    }
-
-    /// Confirms the optimized root query matches the general layered cursor.
-    @Test
-    func matchesLayeredCursorForDocumentsWithoutInjections() throws {
-        let highlighter = try Highlighter()
-        let source = """
-            struct WelcomeView {
-                let title = "Hello"
-                let count = 42
-
-                func render() {
-                    _ = Screen.title
-                    _ = screen.title
-                }
-            }
-            """
-        let language = try highlighter.languageDefinition(for: .swift)
-        let layer = try highlighter.makeLanguageLayer(for: language)
-        layer.replaceContent(with: source)
-        let range = NSRange(location: 0, length: source.utf16.count)
-        let matches = try layer.executeQuery(
-            .highlights,
-            in: range
-        ).resolve(with: Predicate.Context(string: source))
-        var layeredHighlights: [HighlightSpan] = []
-
-        for match in matches {
-            for capture in match.captures
-            where !capture.nameComponents.isEmpty {
-                layeredHighlights.append(
-                    HighlightSpan(
-                        scopeComponents: capture.nameComponents,
-                        range: UTF16Range(
-                            location: capture.range.location,
-                            length: capture.range.length
-                        )
-                    )
-                )
-            }
-        }
-        layeredHighlights.sort()
-
-        let optimized = try highlighter.highlight(source, as: .swift)
-        let sourceText = source as NSString
-        let acceptedTypeRange = sourceText.range(of: "Screen")
-        let rejectedTypeRange = sourceText.range(of: "screen")
-
-        #expect(optimized.highlights == layeredHighlights)
-        #expect(
-            optimized.highlights.contains {
-                $0.scope == "type"
-                    && $0.range
-                        == UTF16Range(
-                            location: acceptedTypeRange.location,
-                            length: acceptedTypeRange.length
-                        )
-            }
-        )
-        #expect(
-            !optimized.highlights.contains {
-                $0.scope == "type"
-                    && $0.range
-                        == UTF16Range(
-                            location: rejectedTypeRange.location,
-                            length: rejectedTypeRange.length
-                        )
-            }
-        )
     }
 
     /// Confirms Swift regular-expression literals retain nested regex scopes.
@@ -116,37 +46,72 @@ struct HighlighterTests {
         )
     }
 
-    /// Confirms public custom languages cannot inherit bundled preflight data
-    /// by reusing a canonical identifier.
+    /// Confirms a caller-supplied grammar highlights its own scopes and the
+    /// scopes of an embedded grammar it includes by name.
     @Test
-    func evaluatesCustomSwiftInjectionQueries() throws {
-        let standardCatalog = try LanguageCatalog.standard()
-        let bundledSwift = try #require(
-            standardCatalog.language(for: .swift)
+    func highlightsCustomGrammar() throws {
+        let language = try HighlightLanguage(
+            id: LanguageID("demo"),
+            displayName: "Demo",
+            fileExtensions: ["demo"],
+            grammar: Data(Self.demoGrammar.utf8),
+            embeddedGrammars: [Data(Self.innerGrammar.utf8)]
         )
-        let regex = try #require(
-            standardCatalog.language(for: .regex)
+        let highlighter = Highlighter(
+            catalog: try LanguageCatalog(languages: [language])
         )
-        let customSwift = try HighlightLanguage(
-            id: .swift,
-            displayName: "Custom Swift",
-            treeSitterLanguage:
-                bundledSwift.configuration.language.tsLanguage,
-            highlightsQuery: "(simple_identifier) @variable",
-            injectionsQuery: """
-                ((simple_identifier) @injection.content
-                 (#set! injection.language "regex"))
-                """
-        )
-        let catalog = try LanguageCatalog(
-            languages: [customSwift, regex]
-        )
-        let highlighter = Highlighter(catalog: catalog)
 
-        let snapshot = try highlighter.highlight("abc", as: .swift)
+        let snapshot = try highlighter.highlight("demo <<42>>", as: LanguageID("demo"))
 
-        #expect(customSwift.injectionTriggerByte == nil)
-        #expect(snapshot.highlights.contains { $0.scope == "string" })
+        #expect(
+            snapshot.highlights == [
+                HighlightSpan(scope: "keyword", range: UTF16Range(location: 0, length: 4)),
+                HighlightSpan(scope: "number", range: UTF16Range(location: 7, length: 2)),
+            ]
+        )
+    }
+
+    /// Confirms an embedded grammar that names the root under `injectTo`
+    /// adds its patterns to the root grammar.
+    @Test
+    func appliesInjectedGrammar() throws {
+        let language = try HighlightLanguage(
+            id: LanguageID("demo"),
+            displayName: "Demo",
+            grammar: Data(Self.demoGrammar.utf8),
+            embeddedGrammars: [Data(Self.todoGrammar.utf8)]
+        )
+        let highlighter = Highlighter(
+            catalog: try LanguageCatalog(languages: [language])
+        )
+
+        let snapshot = try highlighter.highlight("demo TODO", as: LanguageID("demo"))
+
+        #expect(
+            snapshot.highlights.contains(
+                HighlightSpan(scope: "comment", range: UTF16Range(location: 5, length: 4))
+            )
+        )
+    }
+
+    /// Confirms a grammar that is not a TextMate grammar is rejected with
+    /// the language it belongs to.
+    @Test(arguments: [#"{"patterns":[]}"#, "[]", "{"])
+    func rejectsInvalidGrammar(_ json: String) {
+        do {
+            _ = try HighlightLanguage(
+                id: LanguageID("demo"),
+                displayName: "Demo",
+                grammar: Data(json.utf8)
+            )
+            Issue.record("\(json) is not a grammar.")
+        } catch {
+            guard case .invalidGrammar(let language, _) = error else {
+                Issue.record("Unexpected error \(error).")
+                return
+            }
+            #expect(language == LanguageID("demo"))
+        }
     }
 
     /// Confirms public ranges use Foundation-compatible UTF-16 offsets.
@@ -246,21 +211,12 @@ struct HighlighterTests {
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
         let range = UTF16Range(location: 12, length: 4)
-        let configuration = HighlighterConfiguration(
-            maximumInjectionDepth: 8
-        )
-
         let decodedRange = try decoder.decode(
             UTF16Range.self,
             from: encoder.encode(range)
         )
-        let decodedConfiguration = try decoder.decode(
-            HighlighterConfiguration.self,
-            from: encoder.encode(configuration)
-        )
 
         #expect(decodedRange == range)
-        #expect(decodedConfiguration == configuration)
     }
 
     /// Confirms decoding cannot create ranges that violate initializer
@@ -283,16 +239,38 @@ struct HighlighterTests {
         }
     }
 
-    /// Confirms decoding cannot create a negative language injection depth.
-    @Test
-    func rejectsInvalidDecodedHighlighterConfiguration() {
-        let payload = #"{"maximumInjectionDepth":-1}"#
-
-        #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(
-                HighlighterConfiguration.self,
-                from: Data(payload.utf8)
-            )
+    /// Holds a grammar with one keyword and a block that embeds another
+    /// grammar.
+    private static let demoGrammar = #"""
+        {
+          "scopeName": "source.demo",
+          "patterns": [
+            { "match": "\\bdemo\\b", "name": "keyword.control.demo" },
+            {
+              "begin": "<<",
+              "end": ">>",
+              "name": "meta.embedded.block.inner",
+              "patterns": [{ "include": "source.inner" }]
+            }
+          ]
         }
-    }
+        """#
+
+    /// Holds the grammar that the demo grammar embeds.
+    private static let innerGrammar = #"""
+        {
+          "scopeName": "source.inner",
+          "patterns": [{ "match": "\\d+", "name": "constant.numeric.inner" }]
+        }
+        """#
+
+    /// Holds a grammar that injects itself into the demo grammar.
+    private static let todoGrammar = #"""
+        {
+          "scopeName": "source.todo",
+          "injectTo": ["source.demo"],
+          "injectionSelector": "L:source.demo",
+          "patterns": [{ "match": "TODO", "name": "comment.line.todo" }]
+        }
+        """#
 }

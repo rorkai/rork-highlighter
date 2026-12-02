@@ -46,12 +46,25 @@ const permissiveLicenses = new Set([
  */
 
 /**
+ * Describes one language as the Swift package reads it from the pack index.
+ *
+ * @typedef {object} PackLanguage
+ * @property {string} id This is the canonical language identifier.
+ * @property {string} displayName This is the name shown to people.
+ * @property {string[]} aliases These are other identifiers callers may use.
+ * @property {string[]} fileExtensions These are lowercase extensions without a period.
+ * @property {string[]} filenames These are exact filenames that select the language.
+ * @property {string} grammar This names the language's grammar.
+ * @property {string[]} closure These name the grammars the language may load, sorted.
+ */
+
+/**
  * Describes the pack's languages and grammars after the closure is resolved.
  *
  * @typedef {object} PackModel
  * @property {string} packageVersion This is the tm-grammars version the grammars come from.
  * @property {PackGrammar[]} grammars These are the packed grammars sorted by name.
- * @property {{ id: string, grammar: string, closure: string[] }[]} languages These map each language to its grammar and the grammars it may load.
+ * @property {PackLanguage[]} languages These describe each language, its grammar, and the grammars it may load.
  */
 
 /**
@@ -143,7 +156,15 @@ export function loadPackModel() {
         }
       }
     }
-    return { id: language.id, grammar: language.grammar, closure: [...closure].sort() };
+    return {
+      id: language.id,
+      displayName: language.displayName,
+      aliases: language.aliases ?? [],
+      fileExtensions: language.fileExtensions ?? [],
+      filenames: language.filenames ?? [],
+      grammar: language.grammar,
+      closure: [...closure].sort(),
+    };
   });
 
   return {

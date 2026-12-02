@@ -1,4 +1,4 @@
-/// Resolves Tree-sitter capture scopes into renderer-neutral styles.
+/// Resolves highlight names into renderer-neutral styles.
 ///
 /// Matching is case-sensitive and proceeds from broad scopes to specific
 /// scopes. Resolving `string.special.key` applies rules for `string`,
@@ -10,7 +10,7 @@ public struct HighlightTheme: Hashable, Sendable, Codable {
     /// Holds the style applied before scope-specific refinements.
     public let baseStyle: HighlightStyle
 
-    /// Maps dotted Tree-sitter capture scopes to style refinements.
+    /// Maps dotted highlight names to style refinements.
     public let styles: [String: HighlightStyle]
 
     /// Creates an immutable highlight theme.
@@ -29,7 +29,7 @@ public struct HighlightTheme: Hashable, Sendable, Codable {
         self.styles = styles
     }
 
-    /// Resolves a dotted Tree-sitter capture scope.
+    /// Resolves a dotted highlight name.
     ///
     /// Invalid or unknown scopes receive ``baseStyle``.
     ///

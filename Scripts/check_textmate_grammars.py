@@ -82,8 +82,13 @@ def verify() -> list[str]:
         if entry["scopeName"] != locked[name]["scopeName"]:
             failures.append(f"The packed grammar '{name}' has another scope.")
 
-    expected_languages = sorted(language["id"] for language in manifest["languages"])
-    packed_languages = sorted(language["id"] for language in index["languages"])
+    metadata_keys = ("id", "displayName", "aliases", "fileExtensions", "filenames", "grammar")
+    expected_languages = [
+        {key: language.get(key, []) for key in metadata_keys} for language in manifest["languages"]
+    ]
+    packed_languages = [
+        {key: language.get(key) for key in metadata_keys} for language in index["languages"]
+    ]
     if expected_languages != packed_languages:
         failures.append("The pack's languages differ from TextMateGrammars.json.")
 

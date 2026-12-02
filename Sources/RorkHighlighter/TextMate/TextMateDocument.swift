@@ -95,8 +95,8 @@ struct TextMateDocument: Sendable {
                     HighlightSpan(
                         scopeComponents: span.name,
                         range: UTF16Range(
-                            location: lineStart + span.start,
-                            length: span.end - span.start
+                            validatedLocation: lineStart + span.start,
+                            validatedLength: span.end - span.start
                         )
                     )
                 )

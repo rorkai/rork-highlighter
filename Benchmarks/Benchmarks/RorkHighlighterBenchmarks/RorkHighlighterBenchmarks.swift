@@ -12,7 +12,7 @@ import RorkHighlighter
 #if canImport(AppKit)
     /// Owns the TextKit state used by one serial incremental benchmark.
     private actor TextKitIncrementalBenchmark {
-        /// Holds the incremental parser state for the benchmark document.
+        /// Holds the incremental highlighting state for the benchmark document.
         private let session: HighlightSession
 
         /// Applies update ranges while retaining native style caches.
@@ -24,7 +24,7 @@ import RorkHighlighter
         /// Identifies the fixed-width revision marker edited each time.
         private let markerRange: UTF16Range
 
-        /// Creates synchronized parser and TextKit state for one fixture.
+        /// Creates synchronized highlighting and TextKit state for one fixture.
         ///
         /// - Parameters:
         ///   - fixture: The source document used by every iteration.
@@ -56,7 +56,7 @@ import RorkHighlighter
             )
         }
 
-        /// Applies one fixed-width edit through the parser and TextKit renderer.
+        /// Applies one fixed-width edit through the session and TextKit renderer.
         ///
         /// - Parameter iteration: The benchmark iteration selecting the marker.
         /// - Returns: The unchanged document length consumed by `blackHole`.

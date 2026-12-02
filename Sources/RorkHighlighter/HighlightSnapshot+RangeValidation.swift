@@ -8,7 +8,7 @@ extension HighlightSnapshot {
     /// - Throws: ``HighlightRenderingError`` when a range is outside the text
     ///   or does not align with Swift character boundaries.
     func validateHighlightRanges() throws(HighlightRenderingError) {
-        guard !hasParserProducedHighlightRanges else {
+        guard !hasTrustedHighlightRanges else {
             return
         }
 

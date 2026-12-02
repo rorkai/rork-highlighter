@@ -102,7 +102,7 @@ textView.textStorage?.setAttributedString(rendered)
 ```
 
 Use <doc:TextKitIntegration> instead when the view is editable and should
-retain parser and renderer state between changes.
+retain session and renderer state between changes.
 
 ## Control the canvas
 
@@ -114,11 +114,11 @@ Colors become native sRGB values. Bold and italic traits derive from the
 caller-provided base font. Underline and strikethrough traits use the standard
 native attributed-string keys.
 
-## Preserve capture precedence
+## Preserve span precedence
 
 Native rendering applies ``HighlightSnapshot/highlights`` in stored order.
-Later captures can refine colors or replace typography from an earlier
-overlapping capture. An explicitly empty ``HighlightStyle/textTraits`` set
+Later spans can refine colors or replace typography from an earlier
+overlapping span. An explicitly empty ``HighlightStyle/textTraits`` set
 removes traits inherited from broader theme rules while preserving the base
 font supplied by the caller.
 
@@ -127,11 +127,11 @@ font supplied by the caller.
 Rendering throws ``HighlightRenderingError`` when a manually constructed
 snapshot contains an out-of-bounds range or a boundary inside a Swift
 character. Ranges are never rounded because rounding could color source outside
-the Tree-sitter capture.
+the original span.
 
-Snapshots produced by ``Highlighter`` and ``HighlightSession`` carry
-validated Tree-sitter range provenance, so native rendering can avoid repeating
-the Unicode boundary validation pass.
+Snapshots produced by ``Highlighter`` and ``HighlightSession`` carry ranges
+that the tokenizer already validated, so native rendering can skip the Unicode
+boundary validation pass.
 
 SwiftUI attributed output is available when SwiftUI is present. Native
 `NSAttributedString` output is available when UIKit or AppKit is present. Raw

@@ -2,21 +2,6 @@
 
 import PackageDescription
 
-/// Defines the internal Clang target containing the bundled parser sources.
-private let parserTarget: Target = .target(
-    name: "CRorkHighlighterParsers",
-    path: "Sources/CRorkHighlighterParsers",
-    exclude: [
-        "languages/dockerfile/scanner.c",
-        "languages/python/scanner.c",
-        "languages/sql/scanner.c",
-        "languages/yaml/scanner.c",
-        "languages/yaml/schema.core.c",
-    ],
-    sources: ["languages", "wrappers"],
-    publicHeadersPath: "include"
-)
-
 /// Defines the internal Clang target containing the vendored Oniguruma
 /// regular expression library and its Swift-facing wrappers.
 private let onigurumaTarget: Target = .target(
@@ -51,20 +36,10 @@ private let rorkHighlighterTarget: Target = .target(
     name: "RorkHighlighter",
     dependencies: [
         "COniguruma",
-        "CRorkHighlighterParsers",
         "CZlib",
-        .product(
-            name: "SwiftTreeSitter",
-            package: "swift-tree-sitter"
-        ),
-        .product(
-            name: "SwiftTreeSitterLayer",
-            package: "swift-tree-sitter"
-        ),
     ],
     resources: [
-        .copy("Resources/Languages"),
-        .copy("Resources/TextMate"),
+        .copy("Resources/TextMate")
     ]
 )
 
@@ -72,16 +47,12 @@ private let rorkHighlighterTarget: Target = .target(
 private let rorkHighlighterTestsTarget: Target = .testTarget(
     name: "RorkHighlighterTests",
     dependencies: [
-        "RorkHighlighter",
-        .product(
-            name: "SwiftTreeSitter",
-            package: "swift-tree-sitter"
-        ),
+        "RorkHighlighter"
     ],
     resources: [.copy("Fixtures")]
 )
 
-/// Defines the Swift library, its bundled parser and regular expression
+/// Defines the Swift library, its regular expression and compression
 /// targets, and its validation tests.
 let package = Package(
     name: "rork-highlighter",
@@ -99,16 +70,8 @@ let package = Package(
             targets: ["RorkHighlighter"]
         )
     ],
-    dependencies: [
-        // This preview supplies lightweight predicate-aware captures until an upstream release includes them.
-        .package(
-            url: "https://github.com/rorkai/swift-tree-sitter.git",
-            exact: "0.25.1-rork.3"
-        )
-    ],
     targets: [
         onigurumaTarget,
-        parserTarget,
         zlibTarget,
         rorkHighlighterTarget,
         rorkHighlighterTestsTarget,

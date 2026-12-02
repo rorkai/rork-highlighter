@@ -325,3 +325,18 @@ enum TextMateError: Error, Equatable, Sendable {
     /// The grammar pack resource is missing or malformed.
     case invalidPack(String)
 }
+
+/// Describes TextMate failures for people.
+extension TextMateError {
+    /// Holds a sentence that explains the failure.
+    var message: String {
+        switch self {
+        case .invalidGrammar(let reason), .invalidPack(let reason):
+            reason
+        case .unknownScope(let scopeName):
+            "No grammar provides the scope \(scopeName)."
+        case .invalidPattern(let pattern, let message):
+            "The pattern \(pattern) does not compile. \(message)"
+        }
+    }
+}

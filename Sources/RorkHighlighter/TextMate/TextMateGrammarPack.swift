@@ -44,6 +44,10 @@ final class TextMateGrammarPack: Sendable {
     /// Holds each language's grammar and closure by identifier.
     private let languages: [String: PackIndex.Language]
 
+    /// Describes how callers find each of the pack's languages, in index
+    /// order.
+    let languageDescriptions: [PackedLanguage]
+
     /// Holds the grammars inflated and parsed so far, by name.
     private let rawGrammars = LockedValue<[String: RawGrammar]>([:])
 
@@ -107,6 +111,15 @@ final class TextMateGrammarPack: Sendable {
         self.payloadOffset = payloadOffset
         grammarsByName = Dictionary(index.grammars.map { ($0.name, $0) }) { _, last in last }
         languages = Dictionary(index.languages.map { ($0.id, $0) }) { _, last in last }
+        languageDescriptions = index.languages.map { language in
+            PackedLanguage(
+                id: language.id,
+                displayName: language.displayName,
+                aliases: language.aliases,
+                fileExtensions: language.fileExtensions,
+                filenames: language.filenames
+            )
+        }
     }
 
     /// Lists the identifiers of the pack's languages.
@@ -283,6 +296,18 @@ private struct PackIndex: Decodable, Sendable {
         /// Holds the language identifier.
         let id: String
 
+        /// Holds the name shown to people.
+        let displayName: String
+
+        /// Lists other identifiers callers may use.
+        let aliases: [String]
+
+        /// Lists lowercase file extensions without a leading period.
+        let fileExtensions: [String]
+
+        /// Lists exact filenames that select the language.
+        let filenames: [String]
+
         /// Names the language's root grammar.
         let grammar: String
 
@@ -298,4 +323,22 @@ private struct PackIndex: Decodable, Sendable {
 
     /// Lists the pack's languages.
     let languages: [Language]
+}
+
+/// Describes how callers find one of the pack's languages.
+struct PackedLanguage: Sendable, Equatable {
+    /// Holds the canonical language identifier.
+    let id: String
+
+    /// Holds the name shown to people.
+    let displayName: String
+
+    /// Lists other identifiers callers may use.
+    let aliases: [String]
+
+    /// Lists lowercase file extensions without a leading period.
+    let fileExtensions: [String]
+
+    /// Lists exact filenames that select the language.
+    let filenames: [String]
 }

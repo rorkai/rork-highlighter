@@ -1,13 +1,13 @@
 # Rork Highlighter
 
-Rork Highlighter is a fast, Swift-native syntax-highlighting library powered
-by Tree-sitter. It parses source code into immutable semantic spans, preserves
-syntax state while a document changes, and lets each application choose how
-those results are rendered.
+Rork Highlighter is a Swift-native syntax-highlighting library powered by
+TextMate grammars. It tokenizes source code into immutable highlight spans,
+keeps each line's state while a document changes, and lets each application
+choose how those results are rendered.
 
 ![Rork Highlighter rendering Swift with native attributed output.](Sources/RorkHighlighter/RorkHighlighter.docc/Resources/swift-attributed-output.png)
 
-The preview uses the bundled Swift parser and the Rork Dark theme.
+The preview uses the bundled Swift grammar and the Rork Dark theme.
 
 ## What it is designed for
 
@@ -18,7 +18,7 @@ Rork Highlighter works well anywhere Swift code needs accurate highlighting:
 - Full editors that need incremental updates while typing.
 - SwiftUI views using native `AttributedString`.
 - Custom Core Text, Metal, terminal, HTML, and server-side renderers.
-- Mobile and web projects that mix languages through Tree-sitter injections.
+- Mobile and web projects that embed one language inside another.
 
 The library does not ship a text view or take over layout, selection, scrolling,
 or editing. It supplies highlighting state and optional rendering helpers, so
@@ -44,8 +44,9 @@ snapshots, updates, themes, and UTF-16 ranges.
 - iOS and Mac Catalyst 16 or newer.
 - tvOS 16, watchOS 9, or visionOS 1 when those platforms are relevant.
 
-Tree-sitter and the bundled parser pack also build on supported non-Apple Swift
-platforms.
+The engine and the bundled grammar pack also build on supported non-Apple Swift
+platforms. Linux builds need the zlib development headers, such as the
+`zlib1g-dev` package.
 
 ## Installation
 
@@ -67,8 +68,8 @@ Add the library product to your target:
 )
 ```
 
-Your application imports one module. The standard catalog and its 36 native
-Tree-sitter parsers are managed by the package.
+Your application imports one module. The standard catalog and its 36 bundled
+languages are managed by the package.
 
 ## Quick start
 
@@ -86,8 +87,8 @@ let snapshot = try highlighter.highlight(
 ```
 
 `snapshot.text` contains the original source. `snapshot.highlights` contains
-ordered `HighlightSpan` values with Tree-sitter capture scopes and
-Foundation-compatible UTF-16 ranges.
+ordered `HighlightSpan` values with highlight names such as `keyword` or
+`string.escape` and Foundation-compatible UTF-16 ranges.
 
 Use a file URL when the language should be discovered from its filename or
 extension:
@@ -114,9 +115,9 @@ let styledHighlights = snapshot.styledHighlights(using: .rorkDark)
 ```
 
 Each `StyledHighlight` retains its semantic `span`, exposes its UTF-16 `range`,
-and carries its resolved `style`. Values remain in capture order because later
-overlapping captures can refine broader styles. Every styling value is
-immutable, `Sendable`, and renderer neutral.
+and carries its resolved `style`. Values remain in span order because a later
+overlapping span in a hand-built snapshot can refine a broader style. Every
+styling value is immutable, `Sendable`, and renderer neutral.
 
 ### Incremental documents
 
@@ -137,19 +138,18 @@ let update = try await session.replaceCharacters(
 let renderingRanges = update.renderingRanges
 ```
 
-The session edits the existing Tree-sitter syntax tree, so parsing stays
-incremental, and it queries the complete document so its captures always
-match a one-shot highlight of the same text. `update.invalidatedRanges`
-covers every capture that changed, and `update.snapshot` still contains the
+The session tokenizes again from the first edited line and stops once a line
+ends in the same state it had before the edit, so its spans always match a
+one-shot highlight of the same text. `update.invalidatedRanges` covers the
+lines that were tokenized again, and `update.snapshot` still contains the
 complete latest state when a backend prefers simple full rendering.
 
 Apply the same edit to your own text model before rendering the matching update.
 Keep revisions in order when coordinating edits from another versioned buffer.
 
-Streaming clients can read `snapshot.stableUTF16Length` to learn how much of
-the leading source parses without end-of-input recovery. Captures before that
-boundary match one-shot highlighting of the same text, while the trailing
-region remains speculative until more source arrives.
+Streaming clients can read `snapshot.stableUTF16Length` to learn where the
+last line starts. Appending source can change only that line, so spans before
+the boundary keep their styles however the document continues.
 
 ### Custom rendering backends
 
@@ -275,26 +275,12 @@ for the complete editing sequence and synchronization contract.
 
 ## Performance
 
-Rork Highlighter uses native Tree-sitter parsers and preserves syntax trees
-between edits. The common one-shot path streams lightweight predicate-aware
-captures, while incremental sessions retain unaffected spans. Themes, native
-colors, font faces, and TextKit attributes are cached where reuse matters.
-
-These release-mode median ranges come from two campaigns on the same Apple M5
-Max development machine:
-
-| Workload | Source | Median range |
-| --- | ---: | ---: |
-| One-shot semantic highlighting | 256 KiB Swift | 35.7 to 36.2 ms |
-| Incremental parse | 1 MiB Swift | 11.1 to 11.4 ms |
-| Incremental parse and TextKit restyling | 1 MiB Swift | 11.7 to 11.9 ms |
-
-On the shared 256 KiB fixture, Rork Highlighter measured 35.7 to 36.2 ms and
-highlight.js 11.11.1 on Node 24.4.0 measured 36.5 to 42.6 ms. Rork returned
-63,146 semantic UTF-16 spans, while highlight.js returned escaped HTML, so the
-comparison describes practical throughput rather than identical output. The
-editing benchmark is where retained Tree-sitter state matters because a change
-does not trigger another full-document pass.
+Rork Highlighter tokenizes with TextMate grammars whose regular expressions run
+on a vendored Oniguruma 6.9.10. Grammars compile on first use and are shared
+by every highlighter. Short lines are searched with one Oniguruma regex set,
+and longer lines reuse each pattern's last match. Incremental sessions keep the
+spans and state of every line an edit cannot change. Themes, native colors,
+font faces, and TextKit attributes are cached where reuse matters.
 
 Performance results vary with hardware, operating system, Swift toolchain, and
 source structure. The repository includes public-workflow regression
@@ -306,34 +292,39 @@ and reporting constraints.
 ## Languages
 
 The standard catalog bundles 36 definitions for Swift, React Native and Expo,
-Android, and modern web projects. It includes primary languages and the
-supporting parsers needed for nested code.
+Android, and modern web projects. Their 42 TextMate grammars come from a pinned
+[tm-grammars](https://github.com/shikijs/textmate-grammars-themes) release.
 
-Nested-language queries resolve through the same catalog. This covers examples
-such as JavaScript inside HTML, TypeScript inside Vue, GraphQL tagged templates,
-Swift regular-expression literals, and fenced code inside Markdown.
+Grammars embed other bundled languages by including them. This covers examples
+such as JavaScript and CSS inside HTML, TypeScript inside Vue, Svelte, and
+Astro components, Swift regular-expression literals, and fenced code inside
+Markdown.
 
 The [bundled language guide](Sources/RorkHighlighter/RorkHighlighter.docc/BundledLanguages.md)
 lists every language, typed identifier, alias, and file mapping.
 
 ### Application footprint
 
-The complete 0.3.0 catalog increased the complete ad hoc-signed arm64 iOS
-application bundle by 39.4 MiB in a controlled Release comparison. The stripped
-application executable accounted for 39.22 MiB of that increase. Generated
-parser tables account for almost all of the growth. Bundled query resources
-contribute only about 83 KiB.
+All grammars ship as one zlib-compressed resource of 331,617 bytes that holds
+3,535,476 bytes of grammar JSON. The executable code is the tokenizer and
+Oniguruma, so it does not grow with the number of languages. Earlier releases
+compiled a native parser for every language, and the 0.3.0 catalog added
+39.4 MiB to an arm64 iOS application bundle, almost all of it parser tables.
+A stripped arm64 Release iOS executable that links the whole catalog now
+measures 0.9 MB, down from 41.2 MB with the 0.4.0 parsers (2026-12-02).
 
-The locally compressed application delta was 3.82 MiB, but this is not an App
-Store download estimate. Apple applies app thinning, DRM, and recompression
-before distribution. The [benchmark guide](Benchmarks/README.md#ios-application-footprint)
-records the measurement setup and its limitations.
+`make measure-distribution` reports the grammar pack, the compiled engine
+objects, and the linked size of a probe executable. The
+[benchmark guide](Benchmarks/README.md#distribution-measurements) describes the
+measurement.
 
 ## Themes
 
-Rork Light and Rork Dark use hierarchical Tree-sitter capture scopes. A
+Rork Light and Rork Dark style hierarchical highlight names. A
 `string.special.key` span inherits broader `string` and `string.special`
-rules before its exact rule is applied.
+rules before its exact rule is applied. The highlighter maps each TextMate
+scope to one of these names, so themes never depend on a grammar's scope
+spelling.
 
 Create a custom renderer-neutral theme with a base style and scope refinements:
 
@@ -361,10 +352,10 @@ inheritance and native typography behavior.
 
 ## Custom languages
 
-The bundled catalog needs no application-side parser registration.
+The bundled catalog needs no application-side registration.
 `HighlightLanguage` remains available for a private grammar or a language
-outside the common pack. A definition combines one generated Tree-sitter
-parser with compatible highlight, injection, and locals queries.
+outside the common pack. A definition takes a TextMate grammar in JSON
+together with any grammars it embeds.
 
 See [Registering Languages](Sources/RorkHighlighter/RorkHighlighter.docc/RegisteringLanguages.md)
 for the complete setup.
@@ -381,8 +372,8 @@ for the complete setup.
   covers complete SwiftUI, UIKit, and AppKit output.
 - [Integrating with TextKit](Sources/RorkHighlighter/RorkHighlighter.docc/TextKitIntegration.md)
   covers editable UIKit and AppKit storage.
-- [Architecture](Docs/Architecture.md) explains parser ownership and
-  distribution.
+- [Architecture](Docs/Architecture.md) explains the engine, its state
+  ownership, and distribution.
 
 ## Development
 

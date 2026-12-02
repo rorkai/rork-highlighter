@@ -17,24 +17,20 @@ from typing import Sequence
 # The repository root contains the package and private probe.
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 
-# The probe package links every bundled parser through the standard catalog.
+# The probe package links every bundled grammar through the standard catalog.
 PROBE_PACKAGE = REPOSITORY_ROOT / "Tools" / "DistributionProbe"
 
 # The default scratch directory stays inside ignored SwiftPM output.
 DEFAULT_SCRATCH_PATH = REPOSITORY_ROOT / ".build" / "distribution-metrics"
 
-# Generated parser sources contribute most of the source distribution size.
-PARSER_SOURCE_DIRECTORY = (
-    REPOSITORY_ROOT / "Sources" / "CRorkHighlighterParsers" / "languages"
-)
-
-# Query resources ship beside the linked library on every supported platform.
-QUERY_SOURCE_DIRECTORY = (
+# The compressed grammar pack is the only resource the library ships.
+GRAMMAR_PACK = (
     REPOSITORY_ROOT
     / "Sources"
     / "RorkHighlighter"
     / "Resources"
-    / "Languages"
+    / "TextMate"
+    / "Grammars.pack"
 )
 
 
@@ -58,12 +54,9 @@ class DistributionMeasurements:
     architecture: str
     swift_version: str
     build_seconds: float
-    parser_source_files: int
-    parser_source_bytes: int
-    parser_source_lines: int
-    query_source_files: int
-    query_source_bytes: int
-    parser_object_bytes: int
+    grammar_pack_bytes: int
+    oniguruma_object_bytes: int
+    highlighter_object_bytes: int
     executable_bytes: int
     resource_bundle_bytes: int
     linked_product_bytes: int
@@ -73,7 +66,7 @@ def parse_arguments() -> argparse.Namespace:
     """Parses command-line options for the measurement run."""
     parser = argparse.ArgumentParser(
         description=(
-            "Measure a clean release build and its bundled parser footprint."
+            "Measure a clean release build and its bundled grammar footprint."
         )
     )
     parser.add_argument(
@@ -135,12 +128,18 @@ def measure_files(
     )
 
 
-def parser_object_bytes(scratch_path: Path) -> int:
-    """Returns the combined size of compiled parser object files."""
+def target_object_bytes(scratch_path: Path, target: str) -> int:
+    """Returns the combined size of one target's compiled object files.
+
+    The native build system names the directory `<target>.build`, and the
+    Swift Build system that Xcode 26 toolchains use names it
+    `<target>-t.build`.
+    """
+    directories = {f"{target}.build", f"{target}-t.build"}
     return sum(
         path.stat().st_size
         for path in scratch_path.rglob("*.o")
-        if "CRorkHighlighterParsers.build" in path.parts
+        if directories.intersection(path.parts)
     )
 
 
@@ -234,14 +233,10 @@ def collect_measurements(scratch_path: Path) -> DistributionMeasurements:
             "The distribution probe did not produce highlighted spans."
         )
 
-    parser_sources = measure_files(
-        PARSER_SOURCE_DIRECTORY,
-        frozenset({".c", ".h"}),
-    )
-    query_sources = measure_files(
-        QUERY_SOURCE_DIRECTORY,
-        frozenset({".scm"}),
-    )
+    if not GRAMMAR_PACK.is_file():
+        raise FileNotFoundError(
+            f"Expected the grammar pack at {GRAMMAR_PACK}."
+        )
     executable_size = executable.stat().st_size
     bundled_resources = resource_bundle_bytes(binary_directory)
     swift_version = run_command(["swift", "--version"]).stdout
@@ -251,19 +246,19 @@ def collect_measurements(scratch_path: Path) -> DistributionMeasurements:
     )
 
     return DistributionMeasurements(
-        schema_version=1,
+        schema_version=2,
         revision=revision,
         working_tree_dirty=working_tree_dirty,
         platform=platform.system(),
         architecture=platform.machine(),
         swift_version=" ".join(swift_version.splitlines()),
         build_seconds=round(elapsed, 3),
-        parser_source_files=parser_sources.file_count,
-        parser_source_bytes=parser_sources.byte_count,
-        parser_source_lines=parser_sources.line_count,
-        query_source_files=query_sources.file_count,
-        query_source_bytes=query_sources.byte_count,
-        parser_object_bytes=parser_object_bytes(scratch_path),
+        grammar_pack_bytes=GRAMMAR_PACK.stat().st_size,
+        oniguruma_object_bytes=target_object_bytes(scratch_path, "COniguruma"),
+        highlighter_object_bytes=target_object_bytes(
+            scratch_path,
+            "RorkHighlighter",
+        ),
         executable_bytes=executable_size,
         resource_bundle_bytes=bundled_resources,
         linked_product_bytes=executable_size + bundled_resources,

@@ -1,7 +1,7 @@
 # Rork Highlighter
 
 Rork Highlighter is a SwiftPM-first syntax-highlighting library built on
-Tree-sitter.
+TextMate grammars and the Oniguruma regular expression library.
 
 ## Swift code
 
@@ -19,8 +19,8 @@ label-and-fragment colon patterns, semicolon-joined clauses, or em dashes.
 Comments explain design intent and non-obvious constraints instead of repeating
 the implementation.
 
-Keep mutable Tree-sitter objects inside an actor or another explicitly
-serialized owner. Oniguruma objects stay behind a lock inside the type that
+Keep a changing document inside an actor or another explicitly serialized
+owner. Oniguruma objects stay behind a lock inside the type that
 owns them. Values that cross concurrency boundaries must conform to
 `Sendable` honestly.
 
@@ -29,9 +29,7 @@ owns them. Values that cross concurrency boundaries must conform to
 Use `Package.swift` as the source of truth. Do not commit `.build`,
 `Package.resolved`, Xcode-generated projects, or derived documentation output.
 
-Keep public Swift code under `Sources/RorkHighlighter`. Keep generated language
-parser sources under the internal `CRorkHighlighterParsers` target. A language
-parser and its query files must come from compatible pinned upstream revisions.
+Keep public Swift code under `Sources/RorkHighlighter`.
 
 Keep the Oniguruma regular expression library under the internal `COniguruma`
 target. Its upstream files keep their bytes and are recorded in
@@ -49,13 +47,16 @@ pack instead of editing `Grammars.pack`, its lock, or the licenses under
 `ThirdPartyLicenses/TextMate`.
 
 Every declaration in an authored C header requires consecutive `///`
-documentation lines. Generated and vendored C sources keep their upstream bytes
-and are exempt. Authored C translation units begin with consecutive `///`
+documentation lines. Vendored C sources keep their upstream bytes and are
+exempt. Authored C translation units begin with consecutive `///`
 documentation lines explaining why the file exists.
 
-Each bundled parser requires an audited permissive license and an entry in
+Each bundled grammar requires an audited permissive license and an entry in
 `THIRD_PARTY_NOTICES.md`. Do not add a grammar with an absent, ambiguous,
 noncommercial, or copyleft license to an official language pack.
+
+`HighlightScopeMap` turns TextMate scopes into the highlight names that themes
+style. Fix a wrong color there rather than in the themes.
 
 ## Validation
 
@@ -65,6 +66,6 @@ Run the complete local validation before finishing:
 make check
 ```
 
-Use `make format` when formatting changes are needed. Do not hand-edit
-generated parser tables, the generated C interface, or generated Swift catalog.
-Edit `LanguagePack.json` and run `make vendor-languages` instead.
+Use `make format` when formatting changes are needed. Do not hand-edit the
+grammar pack, its lock, or the TextMate reference tokens. Edit
+`TextMateGrammars.json` and run the matching `make` target instead.

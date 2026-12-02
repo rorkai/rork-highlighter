@@ -6,7 +6,7 @@
   },
   "pack": {
     "path": "Sources/RorkHighlighter/Resources/TextMate/Grammars.pack",
-    "sha256": "9421e25ded93e387fe608443ba0771646fa72a5a9120432ba36ba53136786c0d"
+    "sha256": "316712bdca0a7b233248abd9540f0de1b2708b9761d3b6ce5db3ec396f3c9f01"
   },
   "grammars": [
     {
