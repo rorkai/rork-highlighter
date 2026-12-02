@@ -41,15 +41,15 @@ struct RegexScannerTests {
     }
 
     /// Confirms that `\G` anchors at the search position on every call,
-    /// even after the scanner cached an earlier result for the same line.
+    /// even after the scanner cached an earlier result for a long line.
     @Test
     func anchorsSearchPositionEveryTime() throws {
         let scanner = try RegexScanner(patterns: [#"\Ga"#])
-        let subject = ScannerSubject("aba")
-
-        #expect(scanner.findNextMatch(in: subject, from: 0)?.captures.first?.start == 0)
-        #expect(scanner.findNextMatch(in: subject, from: 1) == nil)
-        #expect(scanner.findNextMatch(in: subject, from: 2)?.captures.first?.start == 2)
+        for subject in [ScannerSubject("aba"), Self.padded("aba")] {
+            #expect(scanner.findNextMatch(in: subject, from: 0)?.captures.first?.start == 0)
+            #expect(scanner.findNextMatch(in: subject, from: 1) == nil)
+            #expect(scanner.findNextMatch(in: subject, from: 2)?.captures.first?.start == 2)
+        }
     }
 
     /// Confirms that lookbehind assertions see text before the search
@@ -126,19 +126,19 @@ struct RegexScannerTests {
         }
     }
 
-    /// Confirms that reused results match a fresh search at every position
-    /// and on lines that alternate between scanners' calls.
+    /// Confirms that cached results on long lines match a fresh search at
+    /// every position and on lines that alternate between calls.
     @Test
     func reusedResultsMatchFreshSearches() throws {
         let patterns = [#"\b[a-z]+\b"#, #"\d+"#, #"\s+"#, "[(){}]"]
         let shared = try RegexScanner(patterns: patterns)
         let lines = [
-            ScannerSubject("let value = (count + 42) { x }"),
-            ScannerSubject("value = 7"),
+            Self.padded("let value = (count + 42) { x }"),
+            Self.padded("value = 7"),
         ]
 
         for line in lines + lines {
-            for position in 0...line.bytes.count {
+            for position in 0...40 {
                 let fresh = try RegexScanner(patterns: patterns)
                 #expect(
                     shared.findNextMatch(in: line, from: position)
@@ -146,6 +146,36 @@ struct RegexScannerTests {
                 )
             }
         }
+    }
+
+    /// Confirms that the set search of short lines and the cached search of
+    /// long lines find the same matches.
+    @Test
+    func searchesShortAndLongLinesAlike() throws {
+        let scanner = try RegexScanner(
+            patterns: [#"\b[a-z]+\b"#, #"\d+"#, #"\s+"#, "[(){}]", #"(?<=\()c(o)"#]
+        )
+        let line = "let value = (count + 42) { x }"
+        let short = ScannerSubject(line)
+        let long = Self.padded(line)
+        #expect(short.bytes.count < RegexScanner.setSearchLimit)
+        #expect(long.bytes.count >= RegexScanner.setSearchLimit)
+
+        for position in 0...short.bytes.count {
+            #expect(
+                scanner.findNextMatch(in: short, from: position)
+                    == scanner.findNextMatch(in: long, from: position)
+            )
+        }
+    }
+
+    /// Returns a line that no test pattern matches past its text and that is
+    /// long enough for the scanner's cached search.
+    ///
+    /// - Parameter text: The text at the start of the line.
+    /// - Returns: The padded line.
+    private static func padded(_ text: String) -> ScannerSubject {
+        ScannerSubject(text + String(repeating: "~", count: RegexScanner.setSearchLimit))
     }
 
     /// Confirms that concurrent searches through one scanner return the same
