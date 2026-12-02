@@ -20,7 +20,7 @@ struct TextMateDocumentTests {
                 "meta.embedded": .stop,
             ]
         )
-        var cache: [String: HighlightScopeMap.Resolution] = [:]
+        var cache = HighlightScopeMap.Cache()
 
         #expect(map.resolution(for: "string.regexp.js") == .name(["string", "regexp"]))
         #expect(map.resolution(for: "string.quoted.double.js") == .name(["string"]))
@@ -67,6 +67,57 @@ struct TextMateDocumentTests {
         #expect(document.utf16Length == text.utf16.count)
     }
 
+    /// Lists the line breaks TextKit ends a line at.
+    static let lineBreaks = ["\n", "\r", "\r\n", "\u{85}", "\u{2028}", "\u{2029}"]
+
+    /// Confirms that every line break TextKit shows ends a line comment.
+    ///
+    /// - Parameter lineBreak: The line break between the comment and code.
+    /// - Throws: An error when the bundled pack cannot be read.
+    @Test(arguments: lineBreaks)
+    func endsLinesWhereTextKitDoes(_ lineBreak: String) throws {
+        let grammar = try #require(
+            try TextMateGrammarPack.bundled.get().grammar(forLanguage: "javascript"))
+        let text = "// note\(lineBreak)const x = 1"
+        let document = try TextMateDocument(text: text, grammar: grammar)
+
+        let keyword = document.highlights.first { $0.scope == "keyword" }
+        #expect(keyword?.range == UTF16Range(location: 7 + lineBreak.utf16.count, length: 5))
+        #expect(document.lines.count == 2)
+    }
+
+    /// Confirms that states differing only in a region's name scopes or in
+    /// whether its `begin` reached the end of the line are not equivalent.
+    @Test
+    func comparesEveryPartOfAState() {
+        let root = ScopeStack(parent: nil, scopeName: "source.test")
+        func state(name: String, content: String, capturedEOL: Bool) -> StateStack {
+            StateStack(
+                parent: nil,
+                ruleID: 1,
+                enterPosition: -1,
+                anchorPosition: -1,
+                beginRuleCapturedEOL: capturedEOL,
+                endRule: nil,
+                nameScopes: root.pushing(name),
+                contentNameScopes: root.pushing(name).pushing(content)
+            )
+        }
+        let base = state(name: "string.demo", content: "keyword.demo", capturedEOL: false)
+
+        #expect(
+            base.isEquivalent(
+                to: state(name: "string.demo", content: "keyword.demo", capturedEOL: false)))
+        #expect(
+            !base.isEquivalent(
+                to: state(name: "string.demo", content: "keyword.demo", capturedEOL: true)))
+        #expect(
+            !state(name: "string.demo keyword.demo", content: "x", capturedEOL: false)
+                .isEquivalent(
+                    to: state(name: "string.demo", content: "keyword.demo x", capturedEOL: false))
+        )
+    }
+
     /// Confirms that an edit leaves the same spans as tokenizing the edited
     /// text from scratch, and that the returned range covers every line whose
     /// spans changed.
@@ -83,11 +134,16 @@ struct TextMateDocumentTests {
         let utf16Range = UTF16Range(location: edit.location, length: edit.length)
         let utf16 = edit.text.utf16
         let lower = try #require(
-            String.Index(utf16.index(utf16.startIndex, offsetBy: edit.location), within: edit.text)
+            String.Index(
+                utf16.index(utf16.startIndex, offsetBy: edit.location),
+                within: edit.text.unicodeScalars
+            )
         )
         let upper = try #require(
             String.Index(
-                utf16.index(utf16.startIndex, offsetBy: utf16Range.upperBound), within: edit.text)
+                utf16.index(utf16.startIndex, offsetBy: utf16Range.upperBound),
+                within: edit.text.unicodeScalars
+            )
         )
 
         let tokenized = try document.replace(
@@ -196,6 +252,51 @@ struct DocumentEdit: Sendable, CustomTestStringConvertible {
             location: 9,
             length: 0,
             replacement: "```swift\n",
+            expectedTokenizedRange: nil
+        ),
+        DocumentEdit(
+            name: "commenting after an enum case",
+            language: "swift",
+            text: "enum E {\ncase\nx\n}",
+            location: 13,
+            length: 0,
+            replacement: " // comment",
+            expectedTokenizedRange: nil
+        ),
+        DocumentEdit(
+            name: "splitting a CRLF pair",
+            language: "swift",
+            text: "let a = 1\r\nlet b = 2",
+            location: 10,
+            length: 0,
+            replacement: "x",
+            expectedTokenizedRange: nil
+        ),
+        DocumentEdit(
+            name: "joining a carriage return with a line feed",
+            language: "swift",
+            text: "let a = 1\rlet b = \"x\"",
+            location: 10,
+            length: 0,
+            replacement: "\n",
+            expectedTokenizedRange: nil
+        ),
+        DocumentEdit(
+            name: "replacing a whole line",
+            language: "swift",
+            text: "let a = 1\nlet b = 2\nlet c = 3\n",
+            location: 0,
+            length: 10,
+            replacement: "let d = 4\n",
+            expectedTokenizedRange: UTF16Range(location: 0, length: 10)
+        ),
+        DocumentEdit(
+            name: "commenting before a line separator",
+            language: "javascript",
+            text: "let a\u{2028}const x = 1",
+            location: 0,
+            length: 0,
+            replacement: "// ",
             expectedTokenizedRange: nil
         ),
         DocumentEdit(

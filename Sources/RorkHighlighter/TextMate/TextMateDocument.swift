@@ -117,10 +117,12 @@ struct TextMateDocument: Sendable {
 
     /// Replaces a range of the text and tokenizes the lines it can change.
     ///
-    /// Tokenizing starts at the line that holds the range. Once it passes the
-    /// replacement, each line's text matches a line of the previous text, and
-    /// tokenizing stops at the first such line that ends in the same state as
-    /// before.
+    /// Tokenizing starts at the line that holds the range, or at the line
+    /// before when that line ends in a lone carriage return, because a line
+    /// feed after it would join both into one line break. Once it passes
+    /// the replacement, each line's text matches a line of the previous text,
+    /// and tokenizing stops at the first such line that ends in the same state
+    /// as before.
     ///
     /// - Parameters:
     ///   - range: The range to replace, which lies within the text.
@@ -136,16 +138,25 @@ struct TextMateDocument: Sendable {
         utf16Range: UTF16Range,
         with replacement: String
     ) throws(TextMateError) -> UTF16Range {
-        let first = lineContaining(utf16Offset: utf16Range.location)
+        var first = lineContaining(utf16Offset: utf16Range.location)
         let last = lineContaining(utf16Offset: utf16Range.upperBound)
         var updatedText = text
         updatedText.replaceSubrange(range, with: replacement)
         let replacementEnd = utf16Range.location + replacement.utf16.count
+        let bytes = Array(updatedText.utf8)
+        if first.index > 0, bytes[first.utf8Start - 1] == UInt8(ascii: "\r") {
+            let previous = lines[first.index - 1]
+            first = (
+                first.index - 1,
+                first.utf16Start - previous.utf16Length,
+                first.utf8Start - previous.utf8Length
+            )
+        }
 
         var tokenizer = LineTokenizer(
             grammar: grammar,
             scopeMap: scopeMap,
-            bytes: Array(updatedText.utf8),
+            bytes: bytes,
             position: first.utf8Start,
             state: first.index > 0 ? lines[first.index - 1].state : nil
         )
@@ -160,6 +171,10 @@ struct TextMateDocument: Sendable {
                 matchingOldIndex = index + 1
             } else if replacementEnd < lineStart {
                 matchingOldIndex = last.index
+            } else if replacementEnd == lineStart, !tokenizer.isAtEnd, last.index > 0,
+                last.utf16Start == utf16Range.upperBound
+            {
+                matchingOldIndex = last.index - 1
             }
             if let index = matchingOldIndex,
                 index + 1 < lines.endIndex,
@@ -219,8 +234,14 @@ private struct LineTokenizer {
     /// Records whether the last line has been tokenized.
     private var isFinished = false
 
-    /// Holds the scope resolutions found so far.
-    private var resolutions: [String: HighlightScopeMap.Resolution] = [:]
+    /// Reports whether the last line has been tokenized, so that the line
+    /// before ended at the end of the text rather than at a line break.
+    var isAtEnd: Bool {
+        isFinished
+    }
+
+    /// Holds the scope resolutions and names found so far.
+    private var names = HighlightScopeMap.Cache()
 
     /// Creates a tokenizer that starts at a line.
     ///
@@ -247,8 +268,10 @@ private struct LineTokenizer {
 
     /// Tokenizes the next line.
     ///
-    /// Lines end after a line feed, and a carriage return before it is left
-    /// out of tokenizing, as editors that follow vscode-textmate do.
+    /// Lines end where TextKit ends them, which is after a line feed, a
+    /// carriage return, the pair of both, U+0085, U+2028 or U+2029
+    /// (`NSString.lineRange(for:)`, 2026-12-02). The line break itself is
+    /// left out of tokenizing.
     ///
     /// - Returns: The line, or `nil` after the last line.
     /// - Throws: ``TextMateError/invalidPattern(pattern:message:)`` when a
@@ -258,12 +281,9 @@ private struct LineTokenizer {
             return nil
         }
         let start = position
-        let lineBreak = bytes[start...].firstIndex(of: UInt8(ascii: "\n"))
-        var contentEnd = lineBreak ?? bytes.endIndex
-        if contentEnd > start, bytes[contentEnd - 1] == UInt8(ascii: "\r") {
-            contentEnd -= 1
-        }
-        let end = lineBreak.map { $0 + 1 } ?? bytes.endIndex
+        let lineBreak = Self.lineBreak(in: bytes, from: start)
+        let contentEnd = lineBreak?.start ?? bytes.endIndex
+        let end = lineBreak?.end ?? bytes.endIndex
         isFinished = lineBreak == nil
 
         let content = Array(bytes[start..<contentEnd])
@@ -285,7 +305,7 @@ private struct LineTokenizer {
             if token.scopes === previousScopes {
                 name = previousName
             } else {
-                name = scopeMap.name(for: token.scopes, cache: &resolutions)
+                name = scopeMap.name(for: token.scopes, cache: &names)
                 previousScopes = token.scopes
                 previousName = name
             }
@@ -311,6 +331,35 @@ private struct LineTokenizer {
             spans: spans,
             state: tokenization.state
         )
+    }
+
+    /// Finds the first line break at or after an offset.
+    ///
+    /// - Parameters:
+    ///   - bytes: The text's UTF-8 bytes.
+    ///   - start: The offset to search from.
+    /// - Returns: The offsets where the line break starts and ends, or `nil`
+    ///   when the text has none.
+    static func lineBreak(in bytes: [UInt8], from start: Int) -> (start: Int, end: Int)? {
+        var index = start
+        while index < bytes.endIndex {
+            switch bytes[index] {
+            case UInt8(ascii: "\n"):
+                return (index, index + 1)
+            case UInt8(ascii: "\r"):
+                let isPair = index + 1 < bytes.endIndex && bytes[index + 1] == UInt8(ascii: "\n")
+                return (index, index + (isPair ? 2 : 1))
+            case 0xC2 where index + 1 < bytes.endIndex && bytes[index + 1] == 0x85:
+                return (index, index + 2)
+            case 0xE2
+            where index + 2 < bytes.endIndex && bytes[index + 1] == 0x80
+                && (bytes[index + 2] == 0xA8 || bytes[index + 2] == 0xA9):
+                return (index, index + 3)
+            default:
+                index += 1
+            }
+        }
+        return nil
     }
 }
 

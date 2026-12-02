@@ -19,6 +19,20 @@ struct HighlightScopeMap: Sendable {
         case stop
     }
 
+    /// Remembers resolutions and names across the tokens of one document.
+    ///
+    /// Names are kept per scope node, so a token deep inside nested regions
+    /// reuses the name of the first enclosing node already named instead of
+    /// walking every enclosing scope again.
+    struct Cache {
+        /// Holds each scope name's resolution.
+        fileprivate var resolutions: [String: Resolution] = [:]
+
+        /// Holds each scope node's name, and the node so that its identifier
+        /// stays unique while the cache lives.
+        fileprivate var names: [ObjectIdentifier: (scopes: ScopeStack, name: [String]?)] = [:]
+    }
+
     /// Holds the rules by dotted scope prefix.
     private let rules: [Substring: Resolution]
 
@@ -54,32 +68,40 @@ struct HighlightScopeMap: Sendable {
     ///
     /// - Parameters:
     ///   - scopes: The token's scopes, innermost first.
-    ///   - cache: The resolutions found so far, which callers keep for one
-    ///     document because the same scopes repeat on every line.
+    ///   - cache: The resolutions and names found so far, which callers keep
+    ///     for one document because the same scopes repeat on every line.
     /// - Returns: The name's components, or `nil` when the token has none.
-    func name(
-        for scopes: ScopeStack,
-        cache: inout [String: Resolution]
-    ) -> [String]? {
+    func name(for scopes: ScopeStack, cache: inout Cache) -> [String]? {
+        var walked: [ScopeStack] = []
         var node: ScopeStack? = scopes
-        while let current = node {
+        var name: [String]?
+        search: while let current = node {
+            if let known = cache.names[ObjectIdentifier(current)] {
+                name = known.name
+                break
+            }
+            walked.append(current)
             let resolution: Resolution
-            if let cached = cache[current.scopeName] {
+            if let cached = cache.resolutions[current.scopeName] {
                 resolution = cached
             } else {
                 resolution = self.resolution(for: current.scopeName)
-                cache[current.scopeName] = resolution
+                cache.resolutions[current.scopeName] = resolution
             }
             switch resolution {
             case .name(let components):
-                return components
+                name = components
+                break search
             case .stop:
-                return nil
+                break search
             case .inherit:
                 node = current.parent
             }
         }
-        return nil
+        for scopes in walked {
+            cache.names[ObjectIdentifier(scopes)] = (scopes, name)
+        }
+        return name
     }
 
     /// Holds the map that the bundled themes are written for.
