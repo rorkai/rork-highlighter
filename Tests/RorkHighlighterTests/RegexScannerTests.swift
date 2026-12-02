@@ -52,6 +52,28 @@ struct RegexScannerTests {
         }
     }
 
+    /// Confirms that a compile error quotes the part of the pattern that
+    /// Oniguruma names, which it reads from the pattern's own bytes.
+    @Test
+    func quotesPatternInCompileErrors() {
+        #expect {
+            try RegexScanner(patterns: [#"\k<missing>"#])
+        } throws: { error in
+            (error as? RegexCompilationError)?.message.contains("missing") == true
+        }
+    }
+
+    /// Confirms that a search starting past the end of a line finds nothing
+    /// on both search paths.
+    @Test
+    func findsNothingPastTheEnd() throws {
+        let scanner = try RegexScanner(patterns: ["a", "$"])
+        for subject in [ScannerSubject("aba"), Self.padded("aba")] {
+            #expect(scanner.findNextMatch(in: subject, from: subject.bytes.count + 1) == nil)
+            #expect(scanner.findNextMatch(in: subject, from: 1_000_000) == nil)
+        }
+    }
+
     /// Confirms that lookbehind assertions see text before the search
     /// position.
     @Test
@@ -179,12 +201,14 @@ struct RegexScannerTests {
     }
 
     /// Confirms that concurrent searches through one scanner return the same
-    /// results as serial ones.
+    /// results as serial ones, on short lines and on long lines that use the
+    /// result cache.
     @Test
     func searchesConcurrently() async throws {
         let scanner = try RegexScanner(patterns: [#"[A-Z]\w*"#, #"\d+"#])
         let subjects = (0..<16).map { index in
-            ScannerSubject("value \(index) Name\(index) more \(index * 7)")
+            let text = "value \(index) Name\(index) more \(index * 7)"
+            return index.isMultiple(of: 4) ? Self.padded(text) : ScannerSubject(text)
         }
         let expected = subjects.map { subject in
             (0...subject.bytes.count).map {

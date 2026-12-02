@@ -90,8 +90,9 @@ final class RegexScanner: @unchecked Sendable {
         /// Points to the region that searches of one pattern fill.
         let region: UnsafeMutablePointer<OnigRegion>
 
-        /// Holds the subject that the cached results belong to.
-        var subject: ScannerSubject?
+        /// Refers weakly to the subject that the cached results belong to, so
+        /// the scanner never keeps a released line alive.
+        weak var subject: ScannerSubject?
 
         /// Holds each pattern's latest result for ``subject``.
         var results: [CachedResult?]
@@ -130,17 +131,21 @@ final class RegexScanner: @unchecked Sendable {
         let status = members.withUnsafeMutableBufferPointer { buffer in
             onig_regset_new(&set, Int32(buffer.count), buffer.baseAddress)
         }
-        guard status == ONIG_NORMAL, let set, let region = onig_region_new() else {
-            if let set {
-                onig_regset_free(set)
-            } else {
-                for regex in regexes {
-                    onig_free(regex)
-                }
+        guard status == ONIG_NORMAL, let set else {
+            for regex in regexes {
+                onig_free(regex)
             }
             throw RegexCompilationError(
                 pattern: "",
-                message: "Oniguruma could not allocate a set of \(patterns.count) patterns."
+                message: "Oniguruma could not combine \(patterns.count) patterns into a set. "
+                    + Oniguruma.describe(errorCode: status, info: nil)
+            )
+        }
+        guard let region = onig_region_new() else {
+            onig_regset_free(set)
+            throw RegexCompilationError(
+                pattern: "",
+                message: "Oniguruma could not allocate a match region."
             )
         }
 
