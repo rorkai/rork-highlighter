@@ -20,6 +20,10 @@ export const grammarPackageDirectory = join(toolDirectory, "node_modules", "tm-g
 
 /**
  * Licenses that allow commercial redistribution without copyleft terms.
+ *
+ * `LicenseRef-TextMate-Bundle` names the grant in the README of TextMate's
+ * own bundles, which permits copying, use, modification, sale and
+ * distribution with no conditions.
  */
 const permissiveLicenses = new Set([
   "0BSD",
@@ -27,6 +31,7 @@ const permissiveLicenses = new Set([
   "BSD-2-Clause",
   "BSD-3-Clause",
   "ISC",
+  "LicenseRef-TextMate-Bundle",
   "MIT",
   "Unlicense",
   "Zlib",
@@ -165,6 +170,9 @@ export function loadPackModel() {
 function licenseFor(name, metadata, notices, overrides) {
   const override = overrides.get(name);
   if (override) {
+    if (!permissiveLicenses.has(override.spdx)) {
+      throw new Error(`${name} is licensed under ${override.spdx}.`);
+    }
     return {
       spdx: override.spdx,
       source: override.source,
