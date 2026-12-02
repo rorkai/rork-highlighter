@@ -3,6 +3,15 @@
 This document records the user-visible changes in each Rork Highlighter
 release.
 
+## Unreleased
+
+### Fixed
+
+- On macOS, the default rendering font no longer comes back nil and raises an
+  exception when another thread releases the last monospaced system font at
+  the same moment. AppKit's `monospacedSystemFont(ofSize:weight:)` returns nil
+  in that race on macOS 27.0.1, so the default now comes from Core Text.
+
 ## 0.4.0 - 2026-08-24
 
 ### Added

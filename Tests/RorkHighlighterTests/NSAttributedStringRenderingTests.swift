@@ -69,7 +69,7 @@
                 alpha: 0x40
             )
             let backgroundColor = HighlightColor(rgb: 0xF0_E0_D0)
-            let baseFont = TestNativeFont.monospacedSystemFont(
+            let baseFont = TestNativeFont.monospacedHighlightFont(
                 ofSize: 15,
                 weight: .regular
             )
@@ -130,7 +130,7 @@
         /// Confirms theme traits build on the caller-provided font face.
         @Test
         func preservesCallerFontTraits() throws(HighlightRenderingError) {
-            let baseFont = TestNativeFont.monospacedSystemFont(
+            let baseFont = TestNativeFont.monospacedHighlightFont(
                 ofSize: 15,
                 weight: .bold
             )
@@ -159,7 +159,7 @@
         func appliesOverlappingSpansInStoredOrder() throws(HighlightRenderingError) {
             let broadColor = HighlightColor(rgb: 0xAA_00_00)
             let specificColor = HighlightColor(rgb: 0x00_00_BB)
-            let baseFont = TestNativeFont.monospacedSystemFont(
+            let baseFont = TestNativeFont.monospacedHighlightFont(
                 ofSize: 13,
                 weight: .regular
             )
@@ -226,6 +226,34 @@
             #expect(specificAttributes[.font] as? TestNativeFont == baseFont)
             #expect(specificAttributes[.underlineStyle] == nil)
             #expect(specificAttributes[.strikethroughStyle] == nil)
+        }
+
+        /// Confirms the default font exists while other threads release it.
+        ///
+        /// The pointer comparison catches a nil that AppKit returns despite
+        /// its nonnull annotation, which Swift's own nil check would trust.
+        @Test
+        func createsDefaultFontWhileOtherThreadsReleaseIt() async {
+            let missingFonts = await withTaskGroup(of: Int.self) { group in
+                for _ in 0..<2 {
+                    group.addTask {
+                        var missingFonts = 0
+                        for _ in 0..<20_000 {
+                            autoreleasepool {
+                                let font = TestNativeFont.monospacedHighlightFont(
+                                    ofSize: TestNativeFont.systemFontSize
+                                )
+                                if unsafeBitCast(font, to: UnsafeRawPointer?.self) == nil {
+                                    missingFonts += 1
+                                }
+                            }
+                        }
+                        return missingFonts
+                    }
+                }
+                return await group.reduce(0, +)
+            }
+            #expect(missingFonts == 0)
         }
 
         /// Confirms UTF-16 offsets after non-BMP text reach the intended capture.
@@ -346,7 +374,7 @@
 
             _ = try render(
                 .rorkLight,
-                .monospacedSystemFont(
+                .monospacedHighlightFont(
                     ofSize: TestNativeFont.systemFontSize,
                     weight: .regular
                 )

@@ -17,9 +17,8 @@
         ///   represented by the snapshot text.
         public func nsAttributedString(
             theme: HighlightTheme,
-            font: UIFont = .monospacedSystemFont(
-                ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize,
-                weight: .regular
+            font: UIFont = .monospacedHighlightFont(
+                ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize
             )
         ) throws(HighlightRenderingError) -> NSAttributedString {
             try makeNSAttributedString(theme: theme, font: font)
@@ -44,9 +43,8 @@
         ///   represented by the snapshot text.
         public func nsAttributedString(
             theme: HighlightTheme,
-            font: NSFont = .monospacedSystemFont(
-                ofSize: NSFont.systemFontSize,
-                weight: .regular
+            font: NSFont = .monospacedHighlightFont(
+                ofSize: NSFont.systemFontSize
             )
         ) throws(HighlightRenderingError) -> NSAttributedString {
             try makeNSAttributedString(theme: theme, font: font)

@@ -83,7 +83,7 @@
                     Self.preservedAttribute: "preserved",
                 ]
             )
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 15,
                 weight: .regular
             )
@@ -135,7 +135,7 @@
                 string: source,
                 attributes: [.paragraphStyle: paragraphStyle]
             )
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -194,7 +194,7 @@
                 string: source,
                 attributes: [Self.preservedAttribute: "preserved"]
             )
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -292,7 +292,7 @@
                 ]
             )
             let storage = NSTextStorage(string: source)
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -340,7 +340,7 @@
             let session = try highlighter.makeSession(source, as: .swift)
             let snapshot = try await session.snapshot()
             let storage = NSTextStorage(string: source)
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -387,7 +387,7 @@
             let session = try highlighter.makeSession(source, as: .swift)
             let snapshot = try await session.snapshot()
             let originalStorage = NSTextStorage(string: source)
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -428,7 +428,7 @@
             let renderer = TextKitHighlightRenderer(theme: .rorkDark)
             try renderer.render(snapshot, in: storage)
 
-            let updatedFont = TestTextKitFont.monospacedSystemFont(
+            let updatedFont = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 18,
                 weight: .bold
             )
