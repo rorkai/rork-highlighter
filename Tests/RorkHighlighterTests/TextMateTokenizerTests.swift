@@ -9,30 +9,51 @@ import Testing
 /// `make textmate-references` regenerates the references.
 @Suite
 struct TextMateTokenizerTests {
-    /// Locates the TextMate fixtures inside the test bundle.
-    static let fixtureDirectory = Bundle.module.resourceURL!
-        .appendingPathComponent("Fixtures")
-        .appendingPathComponent("TextMate")
-
-    /// Lists the reference cases named in the fixture manifest.
-    static let cases: [ReferenceCase] = {
-        let data = try! Data(contentsOf: fixtureDirectory.appendingPathComponent("manifest.json"))
-        return try! JSONDecoder().decode(Manifest.self, from: data).cases
-    }()
+    /// Lists the reference cases named in the fixture manifest, or nothing
+    /// when the manifest is unreadable, which ``listsReferenceCases()``
+    /// reports.
+    static let cases = (try? loadCases()) ?? []
 
     /// Holds every fixture grammar, loaded in file name order.
-    static let grammars: GrammarCollection = {
-        let directory = fixtureDirectory.appendingPathComponent("Grammars")
-        let names = try! FileManager.default.contentsOfDirectory(atPath: directory.path)
+    static let grammars = Result { try loadGrammars() }
+
+    /// Reads the reference cases from the fixture manifest.
+    ///
+    /// - Returns: The cases in manifest order.
+    /// - Throws: An error when the manifest is missing or malformed.
+    static func loadCases() throws -> [ReferenceCase] {
+        let data = try Data(
+            contentsOf: TextMateFixtures.directory("TextMate")
+                .appendingPathComponent("manifest.json")
+        )
+        return try JSONDecoder().decode(Manifest.self, from: data).cases
+    }
+
+    /// Reads every fixture grammar in file name order.
+    ///
+    /// - Returns: The grammars.
+    /// - Throws: An error when a grammar is missing or malformed.
+    static func loadGrammars() throws -> GrammarCollection {
+        let directory = try TextMateFixtures.directory("TextMate")
+            .appendingPathComponent("Grammars")
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
             .filter { $0.hasSuffix(".json") }
             .sorted()
         return GrammarCollection(
-            names.map { name in
-                let data = try! Data(contentsOf: directory.appendingPathComponent(name))
-                return try! RawGrammar(json: data)
+            try names.map { name in
+                try RawGrammar(json: Data(contentsOf: directory.appendingPathComponent(name)))
             }
         )
-    }()
+    }
+
+    /// Confirms that the manifest is readable and names cases, so the
+    /// parameterized comparison cannot pass by running nothing.
+    ///
+    /// - Throws: An error when the manifest is missing or malformed.
+    @Test
+    func listsReferenceCases() throws {
+        #expect(try !Self.loadCases().isEmpty)
+    }
 
     /// Confirms that every token of a sample has the reference's offsets and
     /// scopes.
@@ -43,40 +64,29 @@ struct TextMateTokenizerTests {
     ///   compile.
     @Test(arguments: cases)
     func matchesReferenceTokens(_ referenceCase: ReferenceCase) throws {
+        let directory = try TextMateFixtures.directory("TextMate")
         let reference = try JSONDecoder().decode(
             ReferenceTokens.self,
             from: Data(
-                contentsOf: Self.fixtureDirectory
+                contentsOf:
+                    directory
                     .appendingPathComponent("References")
                     .appendingPathComponent("\(referenceCase.name).json")
             )
         )
         let sample = try String(
-            contentsOf: Self.fixtureDirectory.appendingPathComponent(referenceCase.sample),
+            contentsOf: directory.appendingPathComponent(referenceCase.sample),
             encoding: .utf8
         )
-        let actual = try Self.tokenize(sample, scopeName: referenceCase.scopeName)
-        #expect(actual.count == reference.lines.count)
-
-        var identical = 0
-        var total = 0
-        for (index, (actualLine, expectedLine)) in zip(actual, reference.lines).enumerated() {
-            total += max(actualLine.count, expectedLine.count)
-            for (actualToken, expectedToken) in zip(actualLine, expectedLine)
-            where actualToken == expectedToken {
-                identical += 1
-            }
-            if actualLine != expectedLine {
-                Issue.record(
-                    """
-                    Line \(index + 1) of \(referenceCase.sample) differs.
-                    Expected \(expectedLine)
-                    Actual   \(actualLine)
-                    """
-                )
-            }
-        }
-        #expect(identical == total)
+        let grammar = try TextMateGrammar(
+            scopeName: referenceCase.scopeName,
+            provider: Self.grammars.get()
+        )
+        TextMateFixtures.compare(
+            try Self.tokenize(sample, with: grammar),
+            with: reference,
+            sampleName: referenceCase.sample
+        )
     }
 
     /// Confirms that one grammar tokenizes the same way from many tasks at
@@ -85,10 +95,14 @@ struct TextMateTokenizerTests {
     func tokenizesConcurrently() async throws {
         let referenceCase = try #require(Self.cases.first { $0.name == "swift" })
         let sample = try String(
-            contentsOf: Self.fixtureDirectory.appendingPathComponent(referenceCase.sample),
+            contentsOf: TextMateFixtures.directory("TextMate")
+                .appendingPathComponent(referenceCase.sample),
             encoding: .utf8
         )
-        let grammar = try TextMateGrammar(scopeName: "source.swift", provider: Self.grammars)
+        let grammar = try TextMateGrammar(
+            scopeName: "source.swift",
+            provider: Self.grammars.get()
+        )
         let expected = try Self.tokenize(sample, with: grammar)
 
         let results = try await withThrowingTaskGroup(of: [[ReferenceToken]].self) { group in
@@ -102,17 +116,6 @@ struct TextMateTokenizerTests {
 
         #expect(results.count == 8)
         #expect(results.allSatisfy { $0 == expected })
-    }
-
-    /// Tokenizes a sample with a newly compiled grammar.
-    ///
-    /// - Parameters:
-    ///   - text: The sample text.
-    ///   - scopeName: The root scope of the grammar.
-    /// - Returns: The tokens of each line.
-    /// - Throws: ``TextMateError`` when the grammar does not compile.
-    static func tokenize(_ text: String, scopeName: String) throws -> [[ReferenceToken]] {
-        try tokenize(text, with: TextMateGrammar(scopeName: scopeName, provider: grammars))
     }
 
     /// Tokenizes a sample line by line the way the reference generator does.
@@ -146,6 +149,57 @@ struct TextMateTokenizerTests {
             }
         }
     }
+}
+
+/// Locates the test fixtures and compares tokens with references.
+enum TextMateFixtures {
+    /// Returns a fixture directory inside the test bundle.
+    ///
+    /// - Parameter name: The directory's name under `Fixtures`.
+    /// - Returns: The directory's location.
+    /// - Throws: ``MissingFixture`` when the bundle lacks the directory.
+    static func directory(_ name: String) throws -> URL {
+        guard
+            let url = Bundle.module.url(
+                forResource: name,
+                withExtension: nil,
+                subdirectory: "Fixtures"
+            )
+        else {
+            throw MissingFixture(name: name)
+        }
+        return url
+    }
+
+    /// Records every line whose tokens differ from the reference.
+    ///
+    /// - Parameters:
+    ///   - actual: The tokens of each line from the engine.
+    ///   - reference: The reference tokens.
+    ///   - sampleName: The sample's name in failure messages.
+    static func compare(
+        _ actual: [[ReferenceToken]],
+        with reference: ReferenceTokens,
+        sampleName: String
+    ) {
+        #expect(actual.count == reference.lines.count)
+        for (index, (actualLine, expectedLine)) in zip(actual, reference.lines).enumerated()
+        where actualLine != expectedLine {
+            Issue.record(
+                """
+                Line \(index + 1) of \(sampleName) differs.
+                Expected \(expectedLine)
+                Actual   \(actualLine)
+                """
+            )
+        }
+    }
+}
+
+/// Reports a fixture directory missing from the test bundle.
+struct MissingFixture: Error {
+    /// Names the missing directory.
+    let name: String
 }
 
 /// Describes the fixture manifest.
