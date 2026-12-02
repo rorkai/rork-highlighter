@@ -1,4 +1,5 @@
 import COniguruma
+import Foundation
 
 /// Owns the process-wide setup that Oniguruma needs before it compiles
 /// patterns.
@@ -15,7 +16,7 @@ enum Oniguruma {
     /// makes no such promise for compilation, which touches shared Unicode
     /// property tables. Compilation is rare, so one lock costs nothing
     /// measurable.
-    private static let compilationLock = LockedValue(())
+    private static let compilationLock = NSLock()
 
     /// Compiles one pattern with the syntax and options TextMate grammars use.
     ///
@@ -38,16 +39,16 @@ enum Oniguruma {
         bytes.append(0)
         var regex: OnigRegex?
         var errorInfo = OnigErrorInfo()
-        let status = compilationLock.withLock { _ in
-            bytes.withUnsafeBufferPointer { buffer in
-                c_oniguruma_compile(
-                    &regex,
-                    buffer.baseAddress,
-                    length,
-                    &errorInfo
-                )
-            }
+        compilationLock.lock()
+        let status = bytes.withUnsafeBufferPointer { buffer in
+            c_oniguruma_compile(
+                &regex,
+                buffer.baseAddress,
+                length,
+                &errorInfo
+            )
         }
+        compilationLock.unlock()
         guard status == ONIG_NORMAL, let regex else {
             throw RegexCompilationError(
                 pattern: pattern,

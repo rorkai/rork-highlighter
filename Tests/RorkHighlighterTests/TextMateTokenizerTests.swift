@@ -120,8 +120,10 @@ struct TextMateTokenizerTests {
 
     /// Tokenizes a sample line by line the way the reference generator does.
     ///
-    /// Lines split at line feeds and drop a trailing carriage return. Token
-    /// ends are clipped to the line because the tokenizer appends a newline.
+    /// Lines split at line feed bytes and drop a trailing carriage return.
+    /// Splitting the string instead would keep a CRLF pair together, because
+    /// Swift treats it as one character. Token ends are clipped to the line
+    /// because the tokenizer appends a newline.
     ///
     /// - Parameters:
     ///   - text: The sample text.
@@ -133,8 +135,12 @@ struct TextMateTokenizerTests {
         with grammar: TextMateGrammar
     ) throws -> [[ReferenceToken]] {
         var state: StateStack?
-        return try text.split(separator: "\n", omittingEmptySubsequences: false).map { rawLine in
-            var line = Array(rawLine.utf8)
+        let lines = Array(text.utf8).split(
+            separator: UInt8(ascii: "\n"),
+            omittingEmptySubsequences: false
+        )
+        return try lines.map { rawLine in
+            var line = Array(rawLine)
             if line.last == UInt8(ascii: "\r") {
                 line.removeLast()
             }
