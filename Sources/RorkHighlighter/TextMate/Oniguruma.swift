@@ -38,21 +38,30 @@ enum Oniguruma {
         let length = bytes.count
         bytes.append(0)
         var regex: OnigRegex?
-        var errorInfo = OnigErrorInfo()
         compilationLock.lock()
-        let status = bytes.withUnsafeBufferPointer { buffer in
-            c_oniguruma_compile(
+        let failure = bytes.withUnsafeBufferPointer { buffer -> String? in
+            var errorInfo = OnigErrorInfo()
+            let status = c_oniguruma_compile(
                 &regex,
                 buffer.baseAddress,
                 length,
                 &errorInfo
             )
+            guard status != ONIG_NORMAL else {
+                return nil
+            }
+            // The error details point into the pattern bytes, so they are
+            // formatted while the buffer is still valid.
+            return describe(errorCode: status, info: errorInfo)
         }
         compilationLock.unlock()
-        guard status == ONIG_NORMAL, let regex else {
+        if let failure {
+            throw RegexCompilationError(pattern: pattern, message: failure)
+        }
+        guard let regex else {
             throw RegexCompilationError(
                 pattern: pattern,
-                message: describe(errorCode: status, info: errorInfo)
+                message: "Oniguruma reported success without a compiled pattern."
             )
         }
         return regex
@@ -64,7 +73,7 @@ enum Oniguruma {
     ///   - errorCode: The negative status returned by Oniguruma.
     ///   - info: The details Oniguruma recorded while compiling, if any.
     /// - Returns: Oniguruma's own description of the failure.
-    private static func describe(
+    static func describe(
         errorCode: Int32,
         info: OnigErrorInfo?
     ) -> String {
