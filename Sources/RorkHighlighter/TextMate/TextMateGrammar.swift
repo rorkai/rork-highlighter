@@ -27,11 +27,11 @@ final class TextMateGrammar: Sendable {
     /// - Throws: ``TextMateError/unknownScope(_:)`` when the provider has no
     ///   grammar for `scopeName`.
     init(scopeName: String, provider: any GrammarProvider) throws(TextMateError) {
-        guard let raw = provider.grammar(forScope: scopeName) else {
+        guard let raw = try provider.grammar(forScope: scopeName) else {
             throw TextMateError.unknownScope(scopeName)
         }
         var compiler = RuleCompiler(provider: provider)
-        let root = compiler.compileRoot(raw)
+        let root = try compiler.compileRoot(raw)
         self.scopeName = scopeName
         rootRuleID = root.rootRuleID
         injections = root.injections

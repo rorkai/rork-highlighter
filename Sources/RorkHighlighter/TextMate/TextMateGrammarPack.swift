@@ -49,10 +49,10 @@ final class TextMateGrammarPack: Sendable {
     let languageDescriptions: [PackedLanguage]
 
     /// Holds the grammars inflated and parsed so far, by name.
-    private let rawGrammars = LockedValue<[String: RawGrammar]>([:])
+    private let rawGrammars = OnceCache<RawGrammar>()
 
     /// Holds the languages compiled so far, by identifier.
-    private let compiledLanguages = LockedValue<[String: TextMateGrammar]>([:])
+    private let compiledLanguages = OnceCache<TextMateGrammar>()
 
     /// Opens a pack file.
     ///
@@ -100,11 +100,18 @@ final class TextMateGrammarPack: Sendable {
         }
 
         let payloadOffset = headerLength + indexLength
-        for grammar in index.grammars
-        where grammar.offset < 0 || grammar.compressedLength <= 0
-            || payloadOffset + grammar.offset + grammar.compressedLength > data.count
-        {
-            throw .invalidPack("The grammar \(grammar.name) lies outside the pack.")
+        for grammar in index.grammars {
+            guard grammar.offset >= 0, grammar.compressedLength > 0,
+                grammar.offset <= data.count - payloadOffset,
+                grammar.compressedLength <= data.count - payloadOffset - grammar.offset
+            else {
+                throw .invalidPack("The grammar \(grammar.name) lies outside the pack.")
+            }
+            guard grammar.length > 0,
+                grammar.length / Self.maximumInflationRatio <= grammar.compressedLength
+            else {
+                throw .invalidPack("The grammar \(grammar.name) has an impossible length.")
+            }
         }
 
         self.data = data
@@ -142,48 +149,35 @@ final class TextMateGrammarPack: Sendable {
     /// - Throws: ``TextMateError`` when the language's grammar cannot be
     ///   inflated or compiled.
     func grammar(forLanguage languageID: String) throws(TextMateError) -> TextMateGrammar? {
-        if let compiled = compiledLanguages.withLock({ $0[languageID] }) {
-            return compiled
-        }
         guard let language = languages[languageID],
             let root = grammarsByName[language.grammar]
         else {
             return nil
         }
-        let provider = PackGrammarProvider(
-            pack: self,
-            grammars: language.closure.compactMap { grammarsByName[$0] }
-        )
-        let compiled = try TextMateGrammar(scopeName: root.scopeName, provider: provider)
-        return compiledLanguages.withLock { cache in
-            if let existing = cache[languageID] {
-                return existing
-            }
-            cache[languageID] = compiled
-            return compiled
+        return try compiledLanguages.value(forKey: languageID) { () throws(TextMateError) in
+            let provider = PackGrammarProvider(
+                pack: self,
+                grammars: language.closure.compactMap { grammarsByName[$0] }
+            )
+            return try TextMateGrammar(scopeName: root.scopeName, provider: provider)
         }
     }
 
     /// Returns a grammar by name, inflating and parsing it on first use.
     ///
     /// - Parameter name: The grammar's name in the pack.
-    /// - Returns: The grammar, or `nil` when it is missing or unreadable.
-    fileprivate func rawGrammar(named name: String) -> RawGrammar? {
-        if let cached = rawGrammars.withLock({ $0[name] }) {
-            return cached
-        }
-        guard let entry = grammarsByName[name],
-            let bytes = inflate(entry),
-            let grammar = try? RawGrammar(json: bytes)
-        else {
+    /// - Returns: The grammar, or `nil` when the pack has no such grammar.
+    /// - Throws: ``TextMateError`` when the grammar's stream is corrupt or
+    ///   its JSON is malformed.
+    fileprivate func rawGrammar(named name: String) throws(TextMateError) -> RawGrammar? {
+        guard let entry = grammarsByName[name] else {
             return nil
         }
-        return rawGrammars.withLock { cache in
-            if let existing = cache[name] {
-                return existing
+        return try rawGrammars.value(forKey: name) { () throws(TextMateError) in
+            guard let bytes = inflate(entry) else {
+                throw .invalidPack("The grammar \(name) is corrupt.")
             }
-            cache[name] = grammar
-            return grammar
+            return try RawGrammar(json: bytes)
         }
     }
 
@@ -215,6 +209,58 @@ final class TextMateGrammarPack: Sendable {
 
     /// Identifies the pack format in the first bytes of the file.
     private static let magic = Array("RHTMGP01".utf8)
+
+    /// Holds the most a zlib stream can expand.
+    ///
+    /// It bounds the buffer a grammar may ask for before its stream is
+    /// checked. The zlib technical details give 1032:1 as deflate's limit
+    /// (https://zlib.net/zlib_tech.html, 2026-12-02).
+    private static let maximumInflationRatio = 1032
+}
+
+/// Builds each value once per key and shares it between threads.
+///
+/// Concurrent first requests for one key wait for a single build instead of
+/// each building a copy. A failed build is not cached, so a later request
+/// tries again.
+private final class OnceCache<Value: Sendable>: Sendable {
+    /// Guards one key's value while it is built.
+    private final class Slot: Sendable {
+        /// Holds the built value, or `nil` before the first successful build.
+        let value = LockedValue<Value?>(nil)
+    }
+
+    /// Holds one slot per key requested so far.
+    private let slots = LockedValue<[String: Slot]>([:])
+
+    /// Returns the value for a key, building it on first use.
+    ///
+    /// - Parameters:
+    ///   - key: The key.
+    ///   - build: Builds the value when none is cached.
+    /// - Returns: The cached or newly built value.
+    /// - Throws: ``TextMateError`` when `build` fails.
+    func value(
+        forKey key: String,
+        build: () throws(TextMateError) -> Value
+    ) throws(TextMateError) -> Value {
+        let slot = slots.withLock { slots in
+            if let slot = slots[key] {
+                return slot
+            }
+            let slot = Slot()
+            slots[key] = slot
+            return slot
+        }
+        return try slot.value.withLock { (value: inout Value?) throws(TextMateError) -> Value in
+            if let value {
+                return value
+            }
+            let built = try build()
+            value = built
+            return built
+        }
+    }
 }
 
 /// Serves one language's grammars from the pack.
@@ -246,8 +292,12 @@ private struct PackGrammarProvider: GrammarProvider {
     ///
     /// - Parameter scopeName: A root scope such as `source.css`.
     /// - Returns: The grammar, or `nil` when it is not visible.
-    func grammar(forScope scopeName: String) -> RawGrammar? {
-        namesByScope[scopeName].flatMap { pack.rawGrammar(named: $0) }
+    /// - Throws: ``TextMateError`` when a visible grammar cannot be read.
+    func grammar(forScope scopeName: String) throws(TextMateError) -> RawGrammar? {
+        guard let name = namesByScope[scopeName] else {
+            return nil
+        }
+        return try pack.rawGrammar(named: name)
     }
 
     /// Returns the visible grammars that inject themselves into a scope,

@@ -5,7 +5,10 @@ protocol GrammarProvider: Sendable {
     ///
     /// - Parameter scopeName: A root scope such as `source.css`.
     /// - Returns: The grammar, or `nil` when none is registered.
-    func grammar(forScope scopeName: String) -> RawGrammar?
+    /// - Throws: ``TextMateError`` when a grammar is registered for the
+    ///   scope but cannot be read, so that a language never compiles
+    ///   silently without it.
+    func grammar(forScope scopeName: String) throws(TextMateError) -> RawGrammar?
 
     /// Returns the scopes of grammars that inject themselves into a scope.
     ///
@@ -179,9 +182,10 @@ struct RuleCompiler {
     ///
     /// - Parameter root: The document's grammar.
     /// - Returns: The root rule and the injections sorted by priority.
+    /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     mutating func compileRoot(
         _ root: RawGrammar
-    ) -> (rootRuleID: Int, injections: [Injection]) {
+    ) throws(TextMateError) -> (rootRuleID: Int, injections: [Injection]) {
         let rootInstance = GrammarInstance(raw: root, base: nil)
         instances.append(rootInstance)
         defer {
@@ -191,14 +195,18 @@ struct RuleCompiler {
                 instance.repository = Repository(entries: [:])
             }
         }
-        let rootRuleID = compiledRuleID(
+        let rootRuleID = try compiledRuleID(
             for: RuleReference(instance: rootInstance, rule: rootInstance.selfRule),
             repository: rootInstance.repository
         )
 
         var injections: [(order: Int, injection: Injection)] = []
-        func collect(_ selector: String, _ reference: RuleReference, _ repository: Repository) {
-            let ruleID = compiledRuleID(for: reference, repository: repository)
+        func collect(
+            _ selector: String,
+            _ reference: RuleReference,
+            _ repository: Repository
+        ) throws(TextMateError) {
+            let ruleID = try compiledRuleID(for: reference, repository: repository)
             for (matcher, priority) in ScopeSelector.parseList(selector) {
                 injections.append(
                     (
@@ -209,19 +217,19 @@ struct RuleCompiler {
             }
         }
         for (selector, rule) in root.injections {
-            collect(
+            try collect(
                 selector,
                 RuleReference(instance: rootInstance, rule: rule),
                 rootInstance.repository
             )
         }
         for scopeName in provider.injectionScopes(into: root.scopeName) {
-            guard let instance = externalGrammar(scopeName, repository: nil),
+            guard let instance = try externalGrammar(scopeName, repository: nil),
                 let selector = instance.raw.injectionSelector
             else {
                 continue
             }
-            collect(
+            try collect(
                 selector,
                 RuleReference(instance: instance, rule: instance.raw.topLevelRule),
                 instance.repository
@@ -241,14 +249,15 @@ struct RuleCompiler {
     ///   - repository: The including repository, whose `$base` the copy
     ///     inherits.
     /// - Returns: The grammar copy, or `nil` when no grammar is registered.
+    /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     private mutating func externalGrammar(
         _ scopeName: String,
         repository: Repository?
-    ) -> GrammarInstance? {
+    ) throws(TextMateError) -> GrammarInstance? {
         if let instance = includedGrammars[scopeName] {
             return instance
         }
-        guard let raw = provider.grammar(forScope: scopeName) else {
+        guard let raw = try provider.grammar(forScope: scopeName) else {
             return nil
         }
         let instance = GrammarInstance(raw: raw, base: repository?.entries["$base"])
@@ -263,10 +272,11 @@ struct RuleCompiler {
     ///   - reference: The raw rule and the grammar copy it belongs to.
     ///   - repository: The repository its includes resolve against.
     /// - Returns: The rule's identifier.
+    /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     private mutating func compiledRuleID(
         for reference: RuleReference,
         repository: Repository
-    ) -> Int {
+    ) throws(TextMateError) -> Int {
         let key = reference.key
         if let id = compiledRuleIDs[key] {
             return id
@@ -274,7 +284,7 @@ struct RuleCompiler {
         let id = rules.count
         rules.append(nil)
         compiledRuleIDs[key] = id
-        rules[id] = makeRule(id: id, reference: reference, repository: repository)
+        rules[id] = try makeRule(id: id, reference: reference, repository: repository)
         return id
     }
 
@@ -285,11 +295,12 @@ struct RuleCompiler {
     ///   - reference: The raw rule and its grammar copy.
     ///   - repository: The repository its includes resolve against.
     /// - Returns: The compiled rule.
+    /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     private mutating func makeRule(
         id: Int,
         reference: RuleReference,
         repository: Repository
-    ) -> Rule {
+    ) throws(TextMateError) -> Rule {
         let raw = reference.rule
         let instance = reference.instance
 
@@ -299,7 +310,7 @@ struct RuleCompiler {
                 kind: .match,
                 name: ScopeNameTemplate(raw.name),
                 pattern: RegexSource(match, ruleID: id),
-                captures: compileCaptures(raw.captures, instance, repository)
+                captures: try compileCaptures(raw.captures, instance, repository)
             )
         }
 
@@ -316,7 +327,7 @@ struct RuleCompiler {
             if patterns == nil, let include = raw.include, !include.isEmpty {
                 patterns = [RawRule(include: include)]
             }
-            let compiled = compilePatterns(patterns, instance, repository)
+            let compiled = try compilePatterns(patterns, instance, repository)
             return Rule(
                 id: id,
                 kind: .includeOnly,
@@ -328,17 +339,17 @@ struct RuleCompiler {
         }
 
         if let whilePattern = raw.whilePattern, !whilePattern.isEmpty {
-            let beginCaptures = compileCaptures(
+            let beginCaptures = try compileCaptures(
                 raw.beginCaptures ?? raw.captures,
                 instance,
                 repository
             )
-            let whileCaptures = compileCaptures(
+            let whileCaptures = try compileCaptures(
                 raw.whileCaptures ?? raw.captures,
                 instance,
                 repository
             )
-            let compiled = compilePatterns(raw.patterns, instance, repository)
+            let compiled = try compilePatterns(raw.patterns, instance, repository)
             return Rule(
                 id: id,
                 kind: .beginWhile,
@@ -353,17 +364,17 @@ struct RuleCompiler {
             )
         }
 
-        let beginCaptures = compileCaptures(
+        let beginCaptures = try compileCaptures(
             raw.beginCaptures ?? raw.captures,
             instance,
             repository
         )
-        let endCaptures = compileCaptures(
+        let endCaptures = try compileCaptures(
             raw.endCaptures ?? raw.captures,
             instance,
             repository
         )
-        let compiled = compilePatterns(raw.patterns, instance, repository)
+        let compiled = try compilePatterns(raw.patterns, instance, repository)
         return Rule(
             id: id,
             kind: .beginEnd,
@@ -386,11 +397,12 @@ struct RuleCompiler {
     ///   - instance: The grammar copy the captures belong to.
     ///   - repository: The repository capture patterns resolve against.
     /// - Returns: One optional rule per group up to the highest group named.
+    /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     private mutating func compileCaptures(
         _ captures: RawCaptures?,
         _ instance: GrammarInstance,
         _ repository: Repository
-    ) -> [Rule?] {
+    ) throws(TextMateError) -> [Rule?] {
         guard let captures else {
             return []
         }
@@ -399,7 +411,7 @@ struct RuleCompiler {
         for (group, raw) in captures.entries {
             var retokenizeRuleID = 0
             if raw.patterns != nil {
-                retokenizeRuleID = compiledRuleID(
+                retokenizeRuleID = try compiledRuleID(
                     for: RuleReference(instance: instance, rule: raw),
                     repository: repository
                 )
@@ -426,11 +438,12 @@ struct RuleCompiler {
     ///   - repository: The repository includes resolve against.
     /// - Returns: The compiled rule identifiers and whether any reference was
     ///   dropped.
+    /// - Throws: ``TextMateError`` when an included grammar cannot be read.
     private mutating func compilePatterns(
         _ patterns: [RawRule]?,
         _ instance: GrammarInstance,
         _ repository: Repository
-    ) -> (ids: [Int], hasMissingPatterns: Bool) {
+    ) throws(TextMateError) -> (ids: [Int], hasMissingPatterns: Bool) {
         guard let patterns else {
             return ([], false)
         }
@@ -441,28 +454,28 @@ struct RuleCompiler {
                 switch IncludeReference(include) {
                 case .base, .selfReference:
                     if let target = repository.entries[include] {
-                        ruleID = compiledRuleID(for: target, repository: repository)
+                        ruleID = try compiledRuleID(for: target, repository: repository)
                     }
                 case .relative(let name):
                     if let target = repository.entries[name] {
-                        ruleID = compiledRuleID(for: target, repository: repository)
+                        ruleID = try compiledRuleID(for: target, repository: repository)
                     }
                 case .topLevel(let scopeName):
-                    if let external = externalGrammar(scopeName, repository: repository) {
-                        ruleID = compiledRuleID(
+                    if let external = try externalGrammar(scopeName, repository: repository) {
+                        ruleID = try compiledRuleID(
                             for: RuleReference(instance: external, rule: external.selfRule),
                             repository: external.repository
                         )
                     }
                 case .topLevelRepository(let scopeName, let name):
-                    if let external = externalGrammar(scopeName, repository: repository),
+                    if let external = try externalGrammar(scopeName, repository: repository),
                         let target = external.repository.entries[name]
                     {
-                        ruleID = compiledRuleID(for: target, repository: external.repository)
+                        ruleID = try compiledRuleID(for: target, repository: external.repository)
                     }
                 }
             } else {
-                ruleID = compiledRuleID(
+                ruleID = try compiledRuleID(
                     for: RuleReference(instance: instance, rule: pattern),
                     repository: repository
                 )
