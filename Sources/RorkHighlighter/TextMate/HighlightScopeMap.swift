@@ -154,6 +154,16 @@ struct HighlightScopeMap: Sendable {
             "meta.object-literal.key": named("property"),
             "variable.object.property": named("property"),
 
+            "support.type.property-name.json": named("string.special.key"),
+            "punctuation.support.type.property-name": named("string.special.key"),
+            "string.key.json5": named("string.special.key"),
+            "constant.dec.numeric": named("number"),
+            "constant.hex.numeric": named("number"),
+            "entity.name.tag.yaml": named("property"),
+            "variable.other.key.toml": named("property"),
+            "entity.name.section.toml": named("type"),
+            "keyword.other.definition.ini": named("property"),
+
             "punctuation": named("punctuation.delimiter"),
             "punctuation.section": named("punctuation.bracket"),
             "punctuation.brackets": named("punctuation.bracket"),
