@@ -1,0 +1,4 @@
+Plain text with **strong**, *emphasis*, and `inline code`.
+A [link](https://example.com "Title") and an ![image](photo.png).
+Escaped \*stars\* and an autolink <https://example.org>.
+Mixed ***bold italic*** with ~~strikethrough~~ and &amp; entities.

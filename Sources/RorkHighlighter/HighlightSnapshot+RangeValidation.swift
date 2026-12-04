@@ -6,9 +6,9 @@ extension HighlightSnapshot {
     /// so this path avoids allocating an index dictionary that it cannot use.
     ///
     /// - Throws: ``HighlightRenderingError`` when a range is outside the text
-    ///   or does not align with Swift character boundaries.
+    ///   or splits a Unicode scalar.
     func validateHighlightRanges() throws(HighlightRenderingError) {
-        guard !hasParserProducedHighlightRanges else {
+        guard !hasTrustedHighlightRanges else {
             return
         }
 
@@ -25,7 +25,7 @@ extension HighlightSnapshot {
             )
             previousOffset = offset
 
-            if String.Index(utf16Index, within: text) == nil {
+            if String.Index(utf16Index, within: text.unicodeScalars) == nil {
                 invalidOffsets.insert(offset)
             }
         }
@@ -47,7 +47,7 @@ extension HighlightSnapshot {
     ///
     /// - Returns: Valid text indices keyed by their UTF-16 offsets.
     /// - Throws: ``HighlightRenderingError`` when a range is outside the text
-    ///   or does not align with Swift character boundaries.
+    ///   or splits a Unicode scalar.
     func validatedTextIndicesForHighlights()
         throws(HighlightRenderingError) -> [Int: String.Index]
     {
@@ -65,7 +65,7 @@ extension HighlightSnapshot {
             )
             previousOffset = offset
 
-            if let textIndex = String.Index(utf16Index, within: text) {
+            if let textIndex = String.Index(utf16Index, within: text.unicodeScalars) {
                 indices[offset] = textIndex
             }
         }

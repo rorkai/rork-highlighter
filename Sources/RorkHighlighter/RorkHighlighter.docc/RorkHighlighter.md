@@ -1,14 +1,14 @@
 # ``RorkHighlighter``
 
-Highlight source code with Tree-sitter through a focused Swift API.
+Highlight source code with TextMate grammars through a focused Swift API.
 
 ## Overview
 
 Create ``Highlighter`` when source text is immutable or changes infrequently.
-Open ``HighlightSession`` when an editor needs to preserve its syntax tree
+Open ``HighlightSession`` when an editor needs to keep its tokenized lines
 across text edits.
 
-The library exposes capture scopes and UTF-16 ranges together with
+The library exposes highlight names and UTF-16 ranges together with
 renderer-neutral themes. These values form the framework-agnostic core.
 ``HighlightRenderer`` adds an extensible contract for applying complete
 snapshots and incremental updates to any backend.
@@ -59,9 +59,7 @@ existing UIKit or AppKit storage incrementally.
 - ``LanguageCatalog``
 - ``HighlightLanguage``
 - ``LanguageID``
-- ``LanguageQueryKind``
 
-### Configuration and errors
+### Errors
 
-- ``HighlighterConfiguration``
 - ``HighlighterError``

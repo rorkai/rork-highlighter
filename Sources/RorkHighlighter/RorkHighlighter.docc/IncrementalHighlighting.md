@@ -1,6 +1,6 @@
 # Incremental Highlighting
 
-Preserve Tree-sitter state across document edits.
+Keep tokenized lines across document edits.
 
 ## Open a session
 
@@ -14,8 +14,8 @@ let source = #"{"name":"Rork"}"#
 let session = try highlighter.makeSession(source, as: .json)
 ```
 
-The session is an actor. It serializes parser mutations and can safely receive
-edits from independent tasks.
+The session is an actor. It serializes edits and can safely receive them from
+independent tasks.
 
 ## Apply an edit
 
@@ -29,20 +29,20 @@ let update = try await session.replaceCharacters(
 ```
 
 ``HighlightUpdate/snapshot`` contains the complete new state.
-``HighlightUpdate/invalidatedRanges`` identifies regions whose syntax or
-highlighting may have changed.
+``HighlightUpdate/invalidatedRanges`` identifies the lines that were tokenized
+again, which covers every span that changed.
 
 ``HighlightUpdate/renderingRanges`` combines the replacement with those
 invalidation ranges and returns sorted, merged regions in the new document.
 Incremental ``HighlightRenderer`` implementations can use that value without
-reproducing Tree-sitter-specific range handling.
+handling ranges themselves.
 
-The session reuses the edited syntax tree, so parsing stays incremental, and
-it queries the complete document so its captures always match a one-shot
-highlight of the same tree. A query pattern can match or stop matching a node
-whose own structure never changed, for example a name that becomes a call
-once its argument list appears. The invalidation ranges therefore cover every
-capture difference between the two revisions, not only the structural edit.
+The session keeps every line's spans and the state the line ends in. An edit
+tokenizes again from the first changed line and continues until a line after
+the edit ends in the same state as before. Later lines keep their spans, so
+the result always matches a one-shot highlight of the same text. Opening a
+block comment or a multiline string therefore invalidates every line up to its
+end, while an edit inside one line usually invalidates only that line.
 
 The session rejects ranges outside the current revision and ranges that split a
 Unicode scalar. Read ``HighlightSession/currentRevision`` when coordinating
@@ -50,18 +50,15 @@ edits from a versioned text buffer.
 
 ## Track stability while streaming
 
-Streamed documents usually end in the middle of a token or construct, and
-Tree-sitter classifies that tail through error recovery.
-``HighlightSnapshot/stableUTF16Length`` reports how much of the leading
-source parses without end-of-input recovery. Captures that end before the
-boundary match a one-shot highlight of the same text and rarely change when
-more source is appended, while captures at or beyond it can still be
-reinterpreted by the next chunk.
+Streamed documents usually end in the middle of a line. A line's spans depend
+only on its own text and the lines before it, so appending source can change
+only the last line, as when an opening parenthesis turns a name into a call.
+``HighlightSnapshot/stableUTF16Length`` reports where that line starts. Spans
+before the boundary keep their styles however the document continues.
 
-Streaming clients can render exact captures before the boundary and keep the
-speculative tail neutral until it settles. The boundary is derived from the
-parsed syntax trees, including injected languages, so an open Markdown fence
-still reports fine-grained stability for the embedded code it contains.
+Streaming clients can render the spans before the boundary and keep the last
+line neutral until its line break arrives. The same rule holds inside embedded
+code, so an open Markdown fence settles line by line.
 
 ## Choose a rendering path
 

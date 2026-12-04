@@ -1,0 +1,30 @@
+# Shelf service configuration
+version: 2
+name: shelf
+enabled: true
+ratio: 0.75
+limit: 0x40
+empty: ~
+released: 2024-01-15
+anchors:
+  base: &base
+    retries: 3
+    timeout: 30s
+  service:
+    <<: *base
+    url: "https://example.com/api?limit=10"
+items:
+  - name: apples
+    count: 3
+    tags: [fresh, red]
+  - { name: pears, count: 0 }
+description: |
+  A literal block
+  that keeps newlines.
+summary: >-
+  A folded block
+  on one line.
+quoted: 'single ''quoted'' text'
+---
+second: document
+...

@@ -1,0 +1,9 @@
+# Local settings for the sample service
+APP_NAME=shelf
+APP_PORT=8080
+DEBUG=true
+export LOG_LEVEL=info
+GREETING="Hello, ${APP_NAME}!"
+SINGLE='literal $value'
+EMPTY=
+RATIO=0.75 # inline comment

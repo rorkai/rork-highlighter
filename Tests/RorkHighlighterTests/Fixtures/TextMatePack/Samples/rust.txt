@@ -1,0 +1,64 @@
+use std::collections::HashMap;
+use std::fmt::{self, Display};
+
+/// Describes an item on a shelf.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item<'a> {
+    pub name: &'a str,
+    pub count: u32,
+}
+
+#[derive(Debug)]
+pub enum Event {
+    Added { name: String },
+    Cleared,
+}
+
+pub trait Countable {
+    fn count(&self) -> u32;
+}
+
+impl<'a> Countable for Item<'a> {
+    fn count(&self) -> u32 {
+        self.count
+    }
+}
+
+impl Display for Event {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Event::Added { name } => write!(f, "added {name}"),
+            Event::Cleared => f.write_str("cleared"),
+        }
+    }
+}
+
+const LIMIT: usize = 0x40;
+static RATIO: f64 = 2.5e-3;
+
+fn total<T: Countable>(items: &[T]) -> u64 {
+    items.iter().map(|item| u64::from(item.count())).sum()
+}
+
+macro_rules! shelf {
+    ($($name:expr => $count:expr),* $(,)?) => {
+        vec![$(Item { name: $name, count: $count }),*]
+    };
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let items = shelf!["apples" => 3, "pears" => 0];
+    let mut counts: HashMap<&str, u32> = HashMap::with_capacity(LIMIT);
+    for item in &items {
+        *counts.entry(item.name).or_insert(0) += item.count;
+    }
+    if let Some(count) = counts.get("apples") {
+        println!("{} apples, ratio {RATIO}", count);
+    }
+    let raw = r#"raw "string""#;
+    let byte = b'x';
+    unsafe { std::ptr::null::<u8>().is_null() };
+    async fn later() {}
+    println!("{raw} {byte} {}", total(&items));
+    Ok(())
+}

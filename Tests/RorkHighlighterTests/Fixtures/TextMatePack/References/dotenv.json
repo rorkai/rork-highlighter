@@ -1,0 +1,15 @@
+{
+  "scopeName": "source.dotenv",
+  "lines": [
+    [[0,39,["source.dotenv","comment.line.dotenv"]]],
+    [[0,8,["source.dotenv","variable.key.dotenv"]],[8,9,["source.dotenv","keyword.operator.assignment.dotenv"]],[9,14,["source.dotenv","property.value.dotenv"]]],
+    [[0,8,["source.dotenv","variable.key.dotenv"]],[8,9,["source.dotenv","keyword.operator.assignment.dotenv"]],[9,13,["source.dotenv","constant.numeric.dotenv"]]],
+    [[0,5,["source.dotenv","variable.key.dotenv"]],[5,6,["source.dotenv","keyword.operator.assignment.dotenv"]],[6,10,["source.dotenv","property.value.dotenv"]]],
+    [[0,7,["source.dotenv","keyword.key.export.dotenv"]],[7,16,["source.dotenv","variable.key.dotenv"]],[16,17,["source.dotenv","keyword.operator.assignment.dotenv"]],[17,21,["source.dotenv","property.value.dotenv"]]],
+    [[0,8,["source.dotenv","variable.key.dotenv"]],[8,9,["source.dotenv","keyword.operator.assignment.dotenv"]],[9,10,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv"]],[10,17,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv"]],[17,19,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv","keyword.interpolation.begin.dotenv"]],[19,27,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv","variable.interpolation.dotenv"]],[27,28,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv","keyword.interpolation.end.dotenv"]],[28,29,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv"]],[29,30,["source.dotenv","property.value.dotenv","string.quoted.double.dotenv"]]],
+    [[0,6,["source.dotenv","variable.key.dotenv"]],[6,7,["source.dotenv","keyword.operator.assignment.dotenv"]],[7,23,["source.dotenv","property.value.dotenv","string.quoted.single.dotenv"]]],
+    [[0,5,["source.dotenv","variable.key.dotenv"]],[5,6,["source.dotenv","keyword.operator.assignment.dotenv"]]],
+    [[0,5,["source.dotenv","variable.key.dotenv"]],[5,6,["source.dotenv","keyword.operator.assignment.dotenv"]],[6,10,["source.dotenv","constant.numeric.dotenv"]],[10,11,["source.dotenv"]],[11,27,["source.dotenv","comment.line.dotenv"]]],
+    [[0,0,["source.dotenv"]]]
+  ]
+}

@@ -1,0 +1,36 @@
+plugins {
+    id 'java-library'
+    id "org.example.shelf" version "1.2.0"
+}
+
+group = 'org.example'
+def releaseBuild = System.getenv('RELEASE') == 'true'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    testImplementation(platform("org.junit:junit-bom:5.10.2"))
+}
+
+tasks.register('countItems') {
+    doLast {
+        def items = ['apples': 3, 'pears': 0]
+        items.each { name, count ->
+            println "${name.capitalize()} -> $count"
+        }
+        assert items.size() == 2 : "unexpected size"
+    }
+}
+
+class Shelf implements Serializable {
+    private List<String> names = []
+    static final int LIMIT = 0x40
+
+    String describe(boolean verbose = false) {
+        return verbose ? "Shelf(${names.join(', ')})" : names.size().toString()
+    }
+}
+// end of build script

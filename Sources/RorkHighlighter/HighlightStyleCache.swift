@@ -1,6 +1,6 @@
 /// Reuses resolved theme styles while one snapshot is rendered.
 ///
-/// Large source files repeat a small vocabulary of Tree-sitter capture scopes.
+/// Large source files repeat a small vocabulary of highlight names.
 /// Keeping those resolved values local to one render avoids rebuilding dotted
 /// scope prefixes for every token without adding shared mutable state to
 /// ``HighlightTheme``.

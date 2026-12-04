@@ -1,0 +1,122 @@
+import Foundation
+
+/// Describes an item on a shelf.
+///
+/// - Parameter name: The label shown for the item.
+public struct ShelfItem: Identifiable, Hashable, Sendable {
+    public let id: UUID
+    public var name: String
+    public var count: Int = 0
+    var price: Decimal? = nil
+
+    @available(macOS 13, iOS 16, *)
+    public init(name: String, count: Int = 1) {
+        self.id = UUID()
+        self.name = name
+        self.count = count
+    }
+}
+
+enum Shape {
+    case circle(radius: Double)
+    case rectangle(width: Double, height: Double)
+    indirect case group([Shape])
+
+    var area: Double {
+        switch self {
+        case .circle(let radius):
+            return .pi * radius * radius
+        case let .rectangle(width, height) where width > 0:
+            return width * height
+        case .rectangle:
+            return 0
+        case .group(let shapes):
+            return shapes.reduce(0) { $0 + $1.area }
+        }
+    }
+}
+
+protocol Storage<Element>: AnyObject {
+    associatedtype Element
+    func store(_ element: Element) async throws
+}
+
+actor Inventory {
+    private var items: [UUID: ShelfItem] = [:]
+    nonisolated let label = "main"
+
+    func add(_ item: consuming ShelfItem) -> Int {
+        items[item.id] = item
+        return items.count
+    }
+
+    func total() -> Int {
+        items.values.map(\.count).reduce(0, +)
+    }
+}
+
+@resultBuilder
+struct LineBuilder {
+    static func buildBlock(_ parts: String...) -> [String] { parts }
+}
+
+infix operator <~>: AdditionPrecedence
+
+func <~> (lhs: Int, rhs: Int) -> Int { lhs &+ rhs }
+
+extension Array where Element: Comparable {
+    mutating func sortDescending() {
+        sort(by: >)
+    }
+}
+
+let numbers = [0b1010, 0o17, 0xFF, 1_000_000, 3.5e-2, 0x1p3]
+let message = """
+    Total: \(numbers.count) values
+    Escaped \"quotes\" and a tab\t
+    """
+let raw = #"A raw \(string) with "quotes""#
+let pattern = /(?<word>[a-z]+)-\d{2}/
+let optional: String? = nil
+let unwrapped = optional ?? "fallback"
+
+func load(from url: URL) async throws -> Data {
+    guard url.isFileURL else {
+        throw URLError(.badURL)
+    }
+    defer { print("done") }
+    let (data, _) = try await URLSession.shared.data(from: url)
+    return data
+}
+
+@MainActor
+final class Counter: ObservableObject {
+    @Published private(set) var value = 0
+    weak var delegate: AnyObject?
+    lazy var formatter = NumberFormatter()
+
+    func increment(by step: Int = 1) {
+        value += step
+        if value > 10, step != 0 {
+            value = 0
+        } else if case 5...9 = value {
+            print("between \(value)")
+        }
+        for index in stride(from: 0, to: value, by: 2) where index.isMultiple(of: 4) {
+            continue
+        }
+        while value < 0 { value += 1 }
+        repeat { value -= 1 } while value > 100
+    }
+}
+
+#if DEBUG
+let mode = "debug"
+#else
+let mode = "release"
+#endif
+
+// MARK: - Closures
+let sorted = numbers.sorted { (a: Int, b: Int) -> Bool in a < b }
+let mapped = numbers.compactMap { $0 > 2 ? String($0) : nil }
+/* A block comment /* with nesting */ inside. */

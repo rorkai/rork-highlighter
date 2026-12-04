@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+require "json"
+require_relative "shelf/item"
+
+module Shelf
+  class Store
+    include Enumerable
+    attr_reader :items, :limit
+
+    LIMIT = 0x40
+
+    def initialize(items = [], limit: LIMIT)
+      @items = items.dup
+      @limit = limit
+      @@instances ||= 0
+      @@instances += 1
+    end
+
+    def each(&block)
+      items.each(&block)
+    end
+
+    def add(name, count: 1)
+      raise ArgumentError, "full at #{items.size}" if items.size >= limit
+
+      items << { name: name.to_sym, count: count }
+      self
+    end
+
+    def to_json(*args) = { items: items, total: sum { |item| item[:count] } }.to_json(*args)
+
+    private
+
+    def matches?(name) = name =~ /\A[a-z]+(?:-\d+)?\z/i
+  end
+end
+
+store = Shelf::Store.new
+store.add("apples", count: 3).add('pears')
+puts store.map { |item| "#{item[:name]}: #{item[:count]}" }.join(", ")
+case store.count
+when 0 then puts :empty
+when 1..5 then puts "few"
+else puts %w[many items].join(" ")
+end
+text = <<~HEREDOC
+  Total: #{store.count}
+HEREDOC
+puts text unless store.none?

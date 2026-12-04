@@ -131,7 +131,7 @@
                 textStorage.apply(baseAttributes, to: nativeRange)
             }
 
-            if snapshot.hasParserProducedHighlightRanges {
+            if snapshot.hasTrustedHighlightRanges {
                 applyMonotonicHighlights(
                     snapshot.highlights,
                     to: textStorage,

@@ -3,8 +3,8 @@ import Foundation
 /// Identifies a programming or markup language throughout the highlighting API.
 ///
 /// Identifiers are case-insensitive. Leading and trailing whitespace is
-/// removed so language aliases from file metadata and injection queries resolve
-/// consistently.
+/// removed so language aliases from file metadata and embedded code blocks
+/// resolve consistently.
 public struct LanguageID:
     RawRepresentable,
     Hashable,

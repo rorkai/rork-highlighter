@@ -1,0 +1,65 @@
+package shelf
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+)
+
+// Item describes something on a shelf.
+type Item struct {
+	Name  string `json:"name"`
+	Count int    `json:"count,omitempty"`
+}
+
+type Store interface {
+	Put(ctx context.Context, item Item) error
+}
+
+var ErrEmpty = errors.New("shelf: empty name")
+
+const (
+	maxItems = 1 << 6
+	ratio    = 2.5e-3
+)
+
+type memoryStore struct {
+	mu    sync.Mutex
+	items map[string]Item
+}
+
+func (s *memoryStore) Put(ctx context.Context, item Item) error {
+	if item.Name == "" {
+		return ErrEmpty
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+	}
+	s.items[item.Name] = item
+	return nil
+}
+
+func Total[T ~int | ~int64](values ...T) (sum T) {
+	for _, v := range values {
+		sum += v
+	}
+	return
+}
+
+func main() {
+	store := &memoryStore{items: make(map[string]Item, maxItems)}
+	results := make(chan string, 2)
+	go func() {
+		defer close(results)
+		results <- fmt.Sprintf("%s at %v", "ready", time.Now().Round(time.Second))
+	}()
+	for message := range results {
+		fmt.Println(message, store, 'x', `raw\n`)
+	}
+}

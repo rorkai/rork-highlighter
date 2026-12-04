@@ -1,0 +1,7 @@
+{
+  "name": "Parity Injector b",
+  "scopeName": "source.parity-i2",
+  "injectionSelector": "L:source.parity",
+  "injectTo": ["source.parity"],
+  "patterns": [{ "match": "INJ", "name": "keyword.injector-b.parity" }]
+}

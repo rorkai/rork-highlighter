@@ -117,7 +117,7 @@ try renderer.render(update, in: textStorage)
 
 The renderer clears and reapplies syntax-owned attributes only inside
 ``HighlightUpdate/renderingRanges``. That value combines the replacement with
-Tree-sitter invalidation ranges and merges adjacent or overlapping regions.
+the session's invalidation ranges and merges adjacent or overlapping regions.
 
 ## Keep storage and session synchronized
 
@@ -160,4 +160,4 @@ resynchronize through its verified fallback.
 The renderer throws ``TextKitRenderingError`` for storage mismatches and wraps
 invalid snapshot ranges in ``TextKitRenderingError/invalidSnapshot(_:)``. It
 never rounds invalid ranges because doing so could style text outside the
-original Tree-sitter capture.
+original span.

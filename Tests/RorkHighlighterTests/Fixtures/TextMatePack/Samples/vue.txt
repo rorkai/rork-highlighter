@@ -1,0 +1,38 @@
+<template>
+  <section class="shelf" :class="{ empty: items.length === 0 }">
+    <h1>{{ title }} ({{ total }})</h1>
+    <ul v-if="items.length">
+      <li v-for="(item, index) in items" :key="item.name" @click="select(item)">
+        {{ index + 1 }}. {{ item.name.toUpperCase() }}
+      </li>
+    </ul>
+    <p v-else>Nothing yet.</p>
+    <input v-model.trim="draft" placeholder="Add an item" @keyup.enter="add" />
+    <slot name="footer" :total="total" />
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from "vue";
+
+const props = defineProps<{ title: string }>();
+const emit = defineEmits<{ (e: "select", name: string): void }>();
+const items = ref<{ name: string; count: number }[]>([]);
+const draft = ref("");
+const total = computed(() => items.value.reduce((sum, item) => sum + item.count, 0));
+
+function add() {
+  if (!draft.value) return;
+  items.value.push({ name: draft.value, count: 1 });
+  draft.value = "";
+}
+
+function select(item: { name: string }) {
+  emit("select", item.name);
+}
+</script>
+
+<style scoped>
+.shelf { color: v-bind(accent); }
+.empty h1 { opacity: 0.5; }
+</style>

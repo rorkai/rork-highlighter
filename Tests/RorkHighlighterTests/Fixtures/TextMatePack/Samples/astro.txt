@@ -1,0 +1,39 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { formatDate } from "../lib/format";
+
+interface Props {
+  title: string;
+  items: { name: string; count: number }[];
+}
+
+const { title, items = [] } = Astro.props;
+const updated = formatDate(new Date(2024, 0, 15));
+---
+
+<Layout title={title}>
+  <main class="shelf">
+    <h1>{title}</h1>
+    <p>Updated {updated}</p>
+    {items.length === 0 ? (
+      <p class="empty">Nothing here yet.</p>
+    ) : (
+      <ul>
+        {items.map((item) => <li data-count={item.count}>{item.name}</li>)}
+      </ul>
+    )}
+    <slot name="footer" />
+  </main>
+</Layout>
+
+<script>
+  const buttons = document.querySelectorAll("button[data-toggle]");
+  buttons.forEach((button) => button.addEventListener("click", () => {
+    button.classList.toggle("active");
+  }));
+</script>
+
+<style>
+  .shelf { display: grid; gap: 1rem; }
+  .empty { color: #888; font-style: italic; }
+</style>

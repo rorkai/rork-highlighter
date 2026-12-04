@@ -1,0 +1,35 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  export let title: string = "Shelf";
+  let items: { name: string; count: number }[] = [];
+  $: total = items.reduce((sum, item) => sum + item.count, 0);
+
+  onMount(async () => {
+    items = await fetch("/items.json").then((response) => response.json());
+  });
+
+  function add(name: string) {
+    items = [...items, { name, count: 1 }];
+  }
+</script>
+
+<h1 class:empty={items.length === 0}>{title} ({total})</h1>
+
+{#if items.length > 0}
+  <ul>
+    {#each items as item, index (item.name)}
+      <li on:click={() => add(item.name)}>{index + 1}. {item.name}</li>
+    {/each}
+  </ul>
+{:else}
+  <p>Nothing yet.</p>
+{/if}
+
+{#await Promise.resolve(total) then value}
+  <span>{@html `<b>${value}</b>`}</span>
+{/await}
+
+<style>
+  h1.empty { color: gray; }
+  li:hover { text-decoration: underline; }
+</style>

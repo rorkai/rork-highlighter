@@ -1,0 +1,25 @@
+{
+  "scopeName": "source.parity",
+  "lines": [
+    [[0,6,["source.parity","string.unquoted.extended-end.parity"]]],
+    [[0,2,["source.parity","string.unquoted.extended-end.parity"]]],
+    [[0,7,["source.parity"]]],
+    [[0,6,["source.parity","markup.quote.extended-while.parity"]]],
+    [[0,2,["source.parity","markup.quote.extended-while.parity"]],[2,12,["source.parity","markup.quote.extended-while.parity"]]],
+    [[0,5,["source.parity"]]],
+    [[0,4,["source.parity","string.unquoted.delimited.parity"]]],
+    [[0,2,["source.parity","string.unquoted.delimited.parity"]]],
+    [[0,5,["source.parity","string.unquoted.delimited.parity"]]],
+    [[0,3,["source.parity","string.unquoted.delimited.parity"]]],
+    [[0,7,["source.parity"]]],
+    [[0,3,["source.parity","string.unquoted.oversized-reference.parity"]]],
+    [[0,0,["source.parity"]]],
+    [[0,5,["source.parity"]]],
+    [[0,3,["source.parity","constant.other.big.$9223372036854775808.parity"]]],
+    [[0,3,["source.parity","keyword.last.parity"]]],
+    [[0,1,["source.parity","1.a","2.b"]],[1,2,["source.parity","1.a","2.b","keyword.one.parity"]],[2,3,["source.parity","1.a","2.b"]]],
+    [[0,3,["source.parity","constant.other.embedded.parity-embedded"]]],
+    [[0,3,["source.parity","keyword.injector-c.parity"]]],
+    [[0,0,["source.parity"]]]
+  ]
+}

@@ -1,0 +1,60 @@
+package org.example.shelf
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+
+/** Describes an item on a shelf. */
+data class Item(val name: String, var count: Int = 0) : Comparable<Item> {
+    override fun compareTo(other: Item): Int = count.compareTo(other.count)
+}
+
+sealed interface Event {
+    data class Added(val item: Item) : Event
+    object Cleared : Event
+}
+
+enum class Kind(val label: String) { FRUIT("fruit"), OTHER("other") }
+
+@JvmInline
+value class ItemId(val raw: Long)
+
+class Shelf<T : Comparable<T>>(private val limit: Int = 0x40) {
+    private val items = mutableListOf<T>()
+    val size get() = items.size
+    lateinit var name: String
+
+    fun add(item: T): Boolean {
+        require(size < limit) { "Shelf is full at $size of ${limit}" }
+        return items.add(item)
+    }
+
+    suspend fun events(): Flow<Event> = flow {
+        emit(Event.Cleared)
+    }
+
+    companion object {
+        const val VERSION = "1.0"
+        fun <T : Comparable<T>> of(vararg values: T) = Shelf<T>().apply { values.forEach(::add) }
+    }
+}
+
+fun describe(event: Event): String = when (event) {
+    is Event.Added -> "added ${event.item.name}"
+    Event.Cleared -> "cleared"
+}
+
+fun main(args: Array<String>) {
+    val shelf = Shelf.of(Item("apples", 3), Item("pears"))
+    val ratio = 2.5e-3f
+    val big = 1_000_000L
+    val letter = 'k'
+    val text = """
+        Raw ${shelf.size} text with "quotes"
+    """.trimIndent()
+    for (index in 0 until shelf.size step 2) {
+        if (index !in 1..3 && args.isNotEmpty()) continue
+        println(text.takeIf { it.isNotBlank() } ?: "empty")
+    }
+    val id = ItemId(big) // inline class
+    println("$letter $ratio ${id.raw}")
+}
