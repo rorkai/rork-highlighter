@@ -69,7 +69,7 @@
                 alpha: 0x40
             )
             let backgroundColor = HighlightColor(rgb: 0xF0_E0_D0)
-            let baseFont = TestNativeFont.monospacedSystemFont(
+            let baseFont = TestNativeFont.monospacedHighlightFont(
                 ofSize: 15,
                 weight: .regular
             )
@@ -130,7 +130,7 @@
         /// Confirms theme traits build on the caller-provided font face.
         @Test
         func preservesCallerFontTraits() throws(HighlightRenderingError) {
-            let baseFont = TestNativeFont.monospacedSystemFont(
+            let baseFont = TestNativeFont.monospacedHighlightFont(
                 ofSize: 15,
                 weight: .bold
             )
@@ -159,7 +159,7 @@
         func appliesOverlappingSpansInStoredOrder() throws(HighlightRenderingError) {
             let broadColor = HighlightColor(rgb: 0xAA_00_00)
             let specificColor = HighlightColor(rgb: 0x00_00_BB)
-            let baseFont = TestNativeFont.monospacedSystemFont(
+            let baseFont = TestNativeFont.monospacedHighlightFont(
                 ofSize: 13,
                 weight: .regular
             )
@@ -346,7 +346,7 @@
 
             _ = try render(
                 .rorkLight,
-                .monospacedSystemFont(
+                .monospacedHighlightFont(
                     ofSize: TestNativeFont.systemFontSize,
                     weight: .regular
                 )

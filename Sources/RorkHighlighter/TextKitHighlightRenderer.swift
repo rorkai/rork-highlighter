@@ -10,9 +10,8 @@
         ///   - font: The base font used throughout rendered source text.
         public convenience init(
             theme: HighlightTheme,
-            font: UIFont = .monospacedSystemFont(
-                ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize,
-                weight: .regular
+            font: UIFont = .monospacedHighlightFont(
+                ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize
             )
         ) {
             self.init(theme: theme, nativeFont: font)
@@ -44,9 +43,8 @@
         ///   - font: The base font used throughout rendered source text.
         public convenience init(
             theme: HighlightTheme,
-            font: NSFont = .monospacedSystemFont(
-                ofSize: NSFont.systemFontSize,
-                weight: .regular
+            font: NSFont = .monospacedHighlightFont(
+                ofSize: NSFont.systemFontSize
             )
         ) {
             self.init(theme: theme, nativeFont: font)

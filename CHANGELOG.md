@@ -60,6 +60,13 @@ release.
 - GraphQL inside JavaScript tagged templates is no longer highlighted, because
   the bundled grammars have no such injection.
 
+### Fixed
+
+- On macOS, the default rendering font no longer comes back nil and raises an
+  exception when another thread releases the last monospaced system font at
+  the same moment. AppKit's `monospacedSystemFont(ofSize:weight:)` returns nil
+  in that race on macOS 27.0.1, so the default now comes from Core Text.
+
 ## 0.4.0 - 2026-08-24
 
 ### Added

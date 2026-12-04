@@ -7,6 +7,27 @@
     /// Names the platform color used by shared TextKit rendering code.
     private typealias NativeHighlightColor = UIColor
 
+    /// Supplies the default code font on UIKit.
+    extension UIFont {
+        /// Returns the system font's monospaced design.
+        ///
+        /// UIKit's lookup kept returning a font when two threads created and
+        /// released this face together on iOS 26.5 and 27.2 simulators
+        /// (2026-12-02), unlike AppKit's.
+        ///
+        /// - Parameters:
+        ///   - size: The point size.
+        ///   - weight: The weight.
+        /// - Returns: A monospaced system font.
+        @usableFromInline
+        static func monospacedHighlightFont(
+            ofSize size: CGFloat,
+            weight: Weight = .regular
+        ) -> UIFont {
+            .monospacedSystemFont(ofSize: size, weight: weight)
+        }
+    }
+
     /// Derives theme typography from a caller-provided UIKit font.
     private extension UIFont {
         /// Returns this font with the requested face traits.
@@ -44,6 +65,40 @@
 
     /// Names the platform color used by shared TextKit rendering code.
     private typealias NativeHighlightColor = NSColor
+
+    /// Supplies the default code font on AppKit.
+    extension NSFont {
+        /// Returns the system font's monospaced design.
+        ///
+        /// On macOS 27.0.1 (2026-12-02), `monospacedSystemFont(ofSize:weight:)`
+        /// returned nil for about one call in 30 while another thread released
+        /// the last font of that face, although AppKit declares the result
+        /// nonnull. Core Text creates the same face and never returns nil.
+        ///
+        /// - Parameters:
+        ///   - size: The point size.
+        ///   - weight: The weight.
+        /// - Returns: A monospaced system font.
+        @usableFromInline
+        static func monospacedHighlightFont(
+            ofSize size: CGFloat,
+            weight: Weight = .regular
+        ) -> NSFont {
+            let systemFont = NSFont.systemFont(ofSize: size, weight: weight)
+            guard
+                let descriptor = systemFont.fontDescriptor.withDesign(
+                    .monospaced
+                )
+            else {
+                return .userFixedPitchFont(ofSize: size) ?? systemFont
+            }
+            return CTFontCreateWithFontDescriptor(
+                descriptor as CTFontDescriptor,
+                size,
+                nil
+            ) as NSFont
+        }
+    }
 
     /// Derives theme typography from a caller-provided AppKit font.
     private extension NSFont {

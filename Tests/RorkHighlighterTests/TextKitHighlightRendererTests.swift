@@ -25,6 +25,8 @@
 #endif
 
 #if (canImport(UIKit) && !os(watchOS)) || canImport(AppKit)
+    import os
+
     @testable import RorkHighlighter
 
     /// Verifies complete and incremental rendering into TextKit storage.
@@ -69,6 +71,43 @@
             }
         }
 
+        /// Confirms the default font exists while another thread releases it.
+        ///
+        /// A nil font answers 0 for its point size, which is how a nil shows
+        /// through a nonnull font type.
+        @Test
+        func createsDefaultFontWhileAnotherThreadReleasesIt() {
+            let ready = DispatchSemaphore(value: 0)
+            let start = DispatchSemaphore(value: 0)
+            let finished = DispatchGroup()
+            let missingFonts = OSAllocatedUnfairLock(initialState: 0)
+            for _ in 0..<2 {
+                finished.enter()
+                Thread {
+                    ready.signal()
+                    start.wait()
+                    for _ in 0..<20_000 {
+                        autoreleasepool {
+                            let renderer = TextKitHighlightRenderer(
+                                theme: .rorkDark
+                            )
+                            if renderer.font.pointSize == 0 {
+                                missingFonts.withLock { $0 += 1 }
+                            }
+                        }
+                    }
+                    finished.leave()
+                }
+                .start()
+            }
+            ready.wait()
+            ready.wait()
+            start.signal()
+            start.signal()
+            finished.wait()
+            #expect(missingFonts.withLock { $0 } == 0)
+        }
+
         /// Confirms complete rendering preserves caller-owned TextKit values.
         @Test
         func rendersCompleteSnapshotWithoutReplacingCallerAttributes() throws {
@@ -83,7 +122,7 @@
                     Self.preservedAttribute: "preserved",
                 ]
             )
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 15,
                 weight: .regular
             )
@@ -135,7 +174,7 @@
                 string: source,
                 attributes: [.paragraphStyle: paragraphStyle]
             )
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -194,7 +233,7 @@
                 string: source,
                 attributes: [Self.preservedAttribute: "preserved"]
             )
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -292,7 +331,7 @@
                 ]
             )
             let storage = NSTextStorage(string: source)
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -340,7 +379,7 @@
             let session = try highlighter.makeSession(source, as: .swift)
             let snapshot = try await session.snapshot()
             let storage = NSTextStorage(string: source)
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -387,7 +426,7 @@
             let session = try highlighter.makeSession(source, as: .swift)
             let snapshot = try await session.snapshot()
             let originalStorage = NSTextStorage(string: source)
-            let font = TestTextKitFont.monospacedSystemFont(
+            let font = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 14,
                 weight: .regular
             )
@@ -428,7 +467,7 @@
             let renderer = TextKitHighlightRenderer(theme: .rorkDark)
             try renderer.render(snapshot, in: storage)
 
-            let updatedFont = TestTextKitFont.monospacedSystemFont(
+            let updatedFont = TestTextKitFont.monospacedHighlightFont(
                 ofSize: 18,
                 weight: .bold
             )
