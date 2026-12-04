@@ -1,4 +1,4 @@
-/// Associates a Tree-sitter capture scope with a UTF-16 source range.
+/// Associates a highlight name with a UTF-16 source range.
 ///
 /// Highlight spans may overlap. When scopes overlap, clients should apply
 /// later and more specific spans after earlier spans.
@@ -12,7 +12,7 @@ public struct HighlightSpan: Hashable, Sendable, Codable, Comparable {
     /// Creates a highlight span from a dotted capture scope.
     ///
     /// - Parameters:
-    ///   - scope: The Tree-sitter capture name such as `string.special.key`.
+    ///   - scope: The dotted highlight name such as `string.special.key`.
     ///   - range: The UTF-16 source range covered by the capture.
     public init(scope: String, range: UTF16Range) {
         self.init(
@@ -31,7 +31,7 @@ public struct HighlightSpan: Hashable, Sendable, Codable, Comparable {
         self.range = range
     }
 
-    /// Returns the dotted capture name used by Tree-sitter themes.
+    /// Returns the dotted highlight name that themes match.
     public var scope: String {
         scopeComponents.joined(separator: ".")
     }

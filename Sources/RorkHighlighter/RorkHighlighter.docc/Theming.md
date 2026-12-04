@@ -1,6 +1,6 @@
 # Theming
 
-Resolve Tree-sitter capture scopes into renderer-neutral visual styles.
+Resolve highlight names into renderer-neutral visual styles.
 
 ## Use a bundled theme
 
@@ -21,7 +21,7 @@ for highlight in styledHighlights {
 ```
 
 ``HighlightSnapshot/styledHighlights(using:)`` returns named
-``StyledHighlight`` values in capture order. The base style supplies defaults
+``StyledHighlight`` values in span order. The base style supplies defaults
 for rendered text. The bundled themes leave their text background unset so the
 surrounding editor or view controls its canvas. Each highlighted span receives
 the base style followed by every matching scope refinement.
@@ -29,7 +29,7 @@ the base style followed by every matching scope refinement.
 ## Define a custom theme
 
 Create a ``HighlightTheme`` from a base ``HighlightStyle`` and a dictionary of
-dotted capture scopes:
+dotted highlight names:
 
 ```swift
 let theme = HighlightTheme(
@@ -63,7 +63,7 @@ Integer literals passed to ``HighlightColor/init(rgb:alpha:)`` are checked as
 
 ## Refine hierarchical scopes
 
-Tree-sitter capture names become more specific from left to right. Resolving
+Highlight names become more specific from left to right. Resolving
 `string.special.key` applies the `string`, `string.special`, and
 `string.special.key` rules in that order.
 
@@ -81,5 +81,9 @@ let theme = HighlightTheme(
 )
 ```
 
-Unknown and malformed capture scopes receive the theme's base style. Matching
-is case-sensitive because Tree-sitter capture names are case-sensitive.
+Unknown and malformed names receive the theme's base style. Matching is
+case-sensitive.
+
+The highlighter maps each TextMate scope to one of these names before a theme
+sees it, so a theme styles `keyword` or `string.escape` rather than a grammar's
+own scope such as `keyword.other.declaration-specifier.swift`.

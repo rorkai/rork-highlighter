@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "packageGrammars": ["json", "markdown", "shellscript", "swift"],
+  "cases": [
+    { "name": "features", "scopeName": "source.fixture", "sample": "Samples/features.txt" },
+    { "name": "json", "scopeName": "source.json", "sample": "Samples/json.txt" },
+    { "name": "markdown", "scopeName": "text.html.markdown", "sample": "Samples/markdown.txt" },
+    { "name": "parity", "scopeName": "source.parity", "sample": "Samples/parity.txt" },
+    { "name": "shellscript", "scopeName": "source.shell", "sample": "Samples/shellscript.txt" },
+    { "name": "swift", "scopeName": "source.swift", "sample": "Samples/swift.txt" },
+    { "name": "swift-crlf", "scopeName": "source.swift", "sample": "Samples/swift-crlf.txt" }
+  ]
+}

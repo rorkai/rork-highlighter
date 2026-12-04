@@ -1,8 +1,8 @@
 /// Describes a half-open range measured in UTF-16 code units.
 ///
-/// Foundation text systems and SwiftTreeSitter both use UTF-16 offsets for
-/// their Swift-facing ranges. Naming the unit prevents callers from mixing
-/// UTF-8 byte offsets with editor positions.
+/// Foundation text systems use UTF-16 offsets for their Swift-facing ranges.
+/// Naming the unit prevents callers from mixing UTF-8 byte offsets with
+/// editor positions.
 public struct UTF16Range:
     Hashable,
     Sendable,
@@ -41,32 +41,33 @@ public struct UTF16Range:
         self.length = length
     }
 
-    /// Creates a range from offsets already validated by Tree-sitter.
+    /// Creates a range from offsets the tokenizer already validated.
     ///
-    /// Tree-sitter exposes nonnegative 32-bit byte offsets. The highlighter
-    /// converts those offsets to UTF-16 units before using this initializer.
+    /// The tokenizer derives nonnegative offsets from the text it highlights,
+    /// so this initializer only asserts the invariants that the public one
+    /// checks.
     ///
     /// - Parameters:
-    ///   - treeSitterLocation: The validated starting UTF-16 offset.
-    ///   - treeSitterLength: The validated UTF-16 length.
+    ///   - validatedLocation: The validated starting UTF-16 offset.
+    ///   - validatedLength: The validated UTF-16 length.
     init(
-        treeSitterLocation: Int,
-        treeSitterLength: Int
+        validatedLocation: Int,
+        validatedLength: Int
     ) {
         assert(
-            treeSitterLocation >= 0,
+            validatedLocation >= 0,
             "UTF-16 locations cannot be negative."
         )
         assert(
-            treeSitterLength >= 0,
+            validatedLength >= 0,
             "UTF-16 lengths cannot be negative."
         )
         assert(
-            treeSitterLocation <= Int.max - treeSitterLength,
+            validatedLocation <= Int.max - validatedLength,
             "UTF-16 ranges cannot overflow."
         )
-        self.location = treeSitterLocation
-        self.length = treeSitterLength
+        self.location = validatedLocation
+        self.length = validatedLength
     }
 
     /// Creates a typed range from integer UTF-16 offsets.

@@ -48,15 +48,12 @@ struct StreamingEquivalenceTests {
         (typescriptSource, .typescript),
     ]
 
-    /// Verifies that every appended revision matches one-shot captures.
+    /// Verifies that every appended revision matches one-shot highlights.
     ///
-    /// The session queries the complete document after each edit, so the
-    /// captures must equal what a fresh highlight of the same text
-    /// produces. Bounding the query to changed ranges violated this,
-    /// because query patterns can match or stop matching nodes whose own
-    /// structure never changed.
-    @Test("Matches one-shot captures", arguments: equivalenceFixtures)
-    func matchesOneShotCapturesAtEveryRevision(
+    /// The session tokenizes only the lines an edit can change, so stopping
+    /// too early would leave the highlights of a stale line state behind.
+    @Test("Matches one-shot highlights", arguments: equivalenceFixtures)
+    func matchesOneShotHighlightsAtEveryRevision(
         source: String,
         language: LanguageID
     ) async throws {
@@ -81,20 +78,20 @@ struct StreamingEquivalenceTests {
             let oneShot = try highlighter.highlight(prefix, as: language)
             #expect(
                 update.snapshot.highlights == oneShot.highlights,
-                "Captures diverged at length \(upper)"
+                "Highlights diverged at length \(upper)"
             )
         }
     }
 
-    /// Verifies that invalidated ranges cover every capture change.
+    /// Verifies that invalidated ranges cover every highlight change.
     ///
-    /// Renderers repaint only invalidated regions, so a capture that
-    /// appears, disappears, or changes scope outside those regions would
-    /// leave stale styles visible. The test replays the fixture and checks
-    /// each capture difference between consecutive revisions against the
-    /// reported rendering ranges.
-    @Test("Covers every capture change with invalidation")
-    func coversEveryCaptureChangeWithInvalidation() async throws {
+    /// Renderers repaint only invalidated regions, so a span that appears,
+    /// disappears, or changes scope outside those regions would leave stale
+    /// styles visible. The test replays the fixture and checks each span
+    /// difference between consecutive revisions against the reported
+    /// rendering ranges.
+    @Test("Covers every highlight change with invalidation")
+    func coversEveryHighlightChangeWithInvalidation() async throws {
         let highlighter = try Highlighter()
         let session = try highlighter.makeSession("", as: LanguageID.swift)
         let units = Array(Self.swiftSource.utf16)
@@ -137,8 +134,8 @@ struct StreamingEquivalenceTests {
     }
 
     /// Verifies that a replacement in the middle of the source reconverges.
-    @Test("Matches one-shot captures after a non-append replacement")
-    func matchesOneShotCapturesAfterReplacement() async throws {
+    @Test("Matches one-shot highlights after a non-append replacement")
+    func matchesOneShotHighlightsAfterReplacement() async throws {
         let highlighter = try Highlighter()
         let original = "let value = 42\nlet next = 1\n"
         let session = try highlighter.makeSession(

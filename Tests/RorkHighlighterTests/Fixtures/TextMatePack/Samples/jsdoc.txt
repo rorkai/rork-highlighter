@@ -1,0 +1,13 @@
+/**
+ * Adds an item to the shelf.
+ *
+ * @param {string} name The item's name.
+ * @param {number} [count=1] How many to add.
+ * @param {{ fragile: boolean }} options Extra options.
+ * @returns {Promise<void>} Resolves when stored.
+ * @throws {RangeError} When the shelf is full.
+ * @see {@link Shelf#remove}
+ * @example
+ * await add("apples", 3);
+ * @deprecated Use {@link Shelf.add} instead.
+ */

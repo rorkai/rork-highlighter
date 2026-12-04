@@ -1,16 +1,10 @@
 import Foundation
-import SwiftTreeSitter
 
-#if canImport(Darwin)
-    import Darwin
-#elseif canImport(Glibc)
-    import Glibc
-#endif
-
-/// Describes one parser and the metadata needed to discover and highlight it.
+/// Describes one language, its TextMate grammar, and the metadata needed to
+/// discover it.
 ///
-/// A definition compiles its query sources during initialization so malformed
-/// parser and query combinations fail before a document is opened.
+/// Bundled languages compile their grammar the first time a document needs
+/// it, and every highlighter shares the compiled grammar.
 public struct HighlightLanguage: Identifiable, Sendable {
     /// Holds the canonical identifier used by API calls and serialized state.
     public let id: LanguageID
@@ -18,7 +12,7 @@ public struct HighlightLanguage: Identifiable, Sendable {
     /// Holds the human-readable language name used by documentation and tools.
     public let displayName: String
 
-    /// Holds alternate identifiers accepted from callers and injection queries.
+    /// Holds alternate identifiers accepted from callers.
     public let aliases: Set<LanguageID>
 
     /// Holds lowercase file extensions without a leading period.
@@ -27,18 +21,15 @@ public struct HighlightLanguage: Identifiable, Sendable {
     /// Holds lowercase filenames preferred over file-extension lookup.
     public let filenames: Set<String>
 
-    /// Holds the compiled parser and queries used to create language layers.
-    let configuration: LanguageConfiguration
+    /// Holds where the language's grammar comes from.
+    private let source: GrammarSource
 
-    /// Holds a conservative source byte required by every possible injection.
-    let injectionTriggerByte: UInt8?
-
-    /// Creates a language definition around a compiled Tree-sitter parser.
+    /// Creates a language from TextMate grammars in JSON.
     ///
-    /// The parser pointer must remain valid for the lifetime of the process.
-    /// Generated Tree-sitter parsers expose process-lifetime pointers and meet
-    /// this requirement. A `nil` pointer produces a structured configuration
-    /// error instead of requiring a force unwrap at the call site.
+    /// The first grammar is the language's own. The embedded grammars are
+    /// the ones it includes by scope name, such as the CSS grammar that an
+    /// HTML grammar includes for `style` elements. An embedded grammar that
+    /// lists scopes under `injectTo` injects itself into them.
     ///
     /// - Parameters:
     ///   - id: The canonical language identifier.
@@ -46,226 +37,142 @@ public struct HighlightLanguage: Identifiable, Sendable {
     ///   - aliases: The alternate names accepted by the language catalog.
     ///   - fileExtensions: The file extensions associated with the language.
     ///   - filenames: The exact filenames associated with the language.
-    ///   - treeSitterLanguage: The pointer returned by a generated parser.
-    ///   - highlightsQuery: The query that produces syntax captures.
-    ///   - injectionsQuery: The optional query that locates nested languages.
-    ///   - localsQuery: The optional query that describes local scopes.
-    /// - Throws: ``HighlighterError`` when the identifier, parser ABI, or query
-    ///   sources are invalid.
+    ///   - grammar: The language's TextMate grammar as JSON.
+    ///   - embeddedGrammars: The TextMate grammars the language's grammar
+    ///     includes, as JSON.
+    /// - Throws: ``HighlighterError`` when the identifier is empty, a
+    ///   grammar is not a valid TextMate grammar, or two grammars share a
+    ///   scope name.
     public init(
         id: LanguageID,
         displayName: String,
         aliases: Set<LanguageID> = [],
         fileExtensions: Set<String> = [],
         filenames: Set<String> = [],
-        treeSitterLanguage: OpaquePointer?,
-        highlightsQuery: String,
-        injectionsQuery: String? = nil,
-        localsQuery: String? = nil
+        grammar: Data,
+        embeddedGrammars: [Data] = []
     ) throws(HighlighterError) {
-        try self.init(
+        guard !id.rawValue.isEmpty else {
+            throw HighlighterError.emptyLanguageIdentifier
+        }
+        let compiled: TextMateGrammar
+        do throws(TextMateError) {
+            let root = try RawGrammar(json: grammar)
+            var grammars = [root]
+            var scopeNames: Set<String> = [root.scopeName]
+            for embedded in embeddedGrammars {
+                let raw = try RawGrammar(json: embedded)
+                guard scopeNames.insert(raw.scopeName).inserted else {
+                    throw TextMateError.invalidGrammar(
+                        "Two grammars share the scope \(raw.scopeName)."
+                    )
+                }
+                grammars.append(raw)
+            }
+            compiled = try TextMateGrammar(
+                scopeName: root.scopeName,
+                provider: GrammarCollection(grammars)
+            )
+        } catch {
+            throw HighlighterError.invalidGrammar(
+                language: id,
+                message: error.message
+            )
+        }
+        self.init(
             id: id,
             displayName: displayName,
             aliases: aliases,
             fileExtensions: fileExtensions,
             filenames: filenames,
-            treeSitterLanguage: treeSitterLanguage,
-            highlightsQuery: highlightsQuery,
-            injectionsQuery: injectionsQuery,
-            localsQuery: localsQuery,
-            injectionTriggerByte: nil
+            source: .compiled(compiled)
         )
     }
 
-    /// Creates a bundled language with optional injection preflight metadata.
+    /// Creates a language whose grammar the bundled pack holds.
     ///
-    /// The trigger byte is an internal optimization contract. Every source form
-    /// matched by the injection query must contain that byte.
-    /// Custom public definitions omit this metadata and always evaluate their
-    /// injection queries.
+    /// - Parameters:
+    ///   - description: The language's identifier and discovery metadata.
+    ///   - pack: The pack that compiles the language's grammar.
+    init(_ description: PackedLanguage, in pack: TextMateGrammarPack) {
+        self.init(
+            id: LanguageID(description.id),
+            displayName: description.displayName,
+            aliases: Set(description.aliases.map { LanguageID($0) }),
+            fileExtensions: Set(description.fileExtensions),
+            filenames: Set(description.filenames),
+            source: .packed(pack, description.id)
+        )
+    }
+
+    /// Creates a language after normalizing its discovery metadata.
     ///
     /// - Parameters:
     ///   - id: The canonical language identifier.
     ///   - displayName: The human-readable language name.
-    ///   - aliases: Alternate names accepted by the language catalog.
-    ///   - fileExtensions: File extensions associated with the language.
-    ///   - filenames: Exact filenames associated with the language.
-    ///   - treeSitterLanguage: The pointer returned by a generated parser.
-    ///   - highlightsQuery: The query that produces syntax captures.
-    ///   - injectionsQuery: The optional query that locates nested languages.
-    ///   - localsQuery: The optional query that describes local scopes.
-    ///   - injectionTriggerByte: A byte required by every injection match.
-    /// - Throws: ``HighlighterError`` when the identifier, parser ABI, or query
-    ///   sources are invalid.
-    init(
+    ///   - aliases: The alternate names accepted by the language catalog.
+    ///   - fileExtensions: The file extensions associated with the language.
+    ///   - filenames: The exact filenames associated with the language.
+    ///   - source: Where the language's grammar comes from.
+    private init(
         id: LanguageID,
         displayName: String,
         aliases: Set<LanguageID>,
         fileExtensions: Set<String>,
         filenames: Set<String>,
-        treeSitterLanguage: OpaquePointer?,
-        highlightsQuery: String,
-        injectionsQuery: String?,
-        localsQuery: String?,
-        injectionTriggerByte: UInt8?
-    ) throws(HighlighterError) {
-        guard !id.rawValue.isEmpty else {
-            throw HighlighterError.emptyLanguageIdentifier
-        }
-        guard !highlightsQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw HighlighterError.missingHighlightsQuery(id)
-        }
-        guard let treeSitterLanguage else {
-            throw HighlighterError.missingParser(id)
-        }
-
-        let language = Language(treeSitterLanguage)
-        let supportedABI = Language.minimumCompatibleVersion...Language.version
-        guard supportedABI.contains(language.ABIVersion) else {
-            throw HighlighterError.incompatibleLanguageABI(
-                language: id,
-                actual: language.ABIVersion,
-                supported: supportedABI
-            )
-        }
-
-        var queries: [Query.Definition: Query] = [:]
-        queries[.highlights] = try Self.compile(
-            highlightsQuery,
-            kind: .highlights,
-            languageID: id,
-            language: language
-        )
-        if let injectionsQuery {
-            queries[.injections] = try Self.compile(
-                injectionsQuery,
-                kind: .injections,
-                languageID: id,
-                language: language
-            )
-        }
-        if let localsQuery {
-            queries[.locals] = try Self.compile(
-                localsQuery,
-                kind: .locals,
-                languageID: id,
-                language: language
-            )
-        }
-
+        source: GrammarSource
+    ) {
         self.id = id
         self.displayName = displayName
         self.aliases = aliases
         self.fileExtensions = Set(
             fileExtensions
-                .map {
-                    LanguageNameNormalizer.fileExtension(from: $0)
-                }
+                .map { LanguageNameNormalizer.fileExtension(from: $0) }
                 .filter { !$0.isEmpty }
         )
         self.filenames = Set(
             filenames
-                .map {
-                    LanguageNameNormalizer.filename(from: $0)
-                }
+                .map { LanguageNameNormalizer.filename(from: $0) }
                 .filter { !$0.isEmpty }
         )
-        self.configuration = LanguageConfiguration(
-            language,
-            name: id.rawValue,
-            queries: queries
-        )
-        self.injectionTriggerByte = injectionTriggerByte
+        self.source = source
     }
 
-    /// Determines whether injection parsing is provably unnecessary.
+    /// Returns the language's compiled grammar.
     ///
-    /// - Parameter text: The complete source text to preflight.
-    /// - Returns: `true` only when audited bundled metadata proves no injection
-    ///   query can match.
-    func canSkipInjections(in text: String) -> Bool {
-        guard let injectionTriggerByte else {
-            return false
-        }
-
-        #if canImport(Darwin) || canImport(Glibc)
-            if let containsTrigger = text.utf8.withContiguousStorageIfAvailable({ bytes in
-                guard let baseAddress = bytes.baseAddress else {
-                    return false
-                }
-                return memchr(
-                    baseAddress,
-                    Int32(injectionTriggerByte),
-                    bytes.count
-                ) != nil
-            }) {
-                return !containsTrigger
+    /// - Returns: The grammar, which bundled languages compile on first use.
+    /// - Throws: ``HighlighterError/invalidGrammar(language:message:)`` when
+    ///   the grammar cannot be read or compiled.
+    func grammar() throws(HighlighterError) -> TextMateGrammar {
+        switch source {
+        case .compiled(let grammar):
+            return grammar
+        case .packed(let pack, let languageID):
+            let grammar: TextMateGrammar?
+            do throws(TextMateError) {
+                grammar = try pack.grammar(forLanguage: languageID)
+            } catch {
+                throw HighlighterError.invalidGrammar(
+                    language: id,
+                    message: error.message
+                )
             }
-        #endif
-
-        for byte in text.utf8 {
-            if byte == injectionTriggerByte {
-                return false
+            guard let grammar else {
+                throw HighlighterError.invalidGrammar(
+                    language: id,
+                    message: "The grammar pack has no grammar for this language."
+                )
             }
-        }
-        return true
-    }
-
-    /// Compiles a query and translates low-level diagnostics into package
-    /// errors.
-    ///
-    /// - Parameters:
-    ///   - source: The Tree-sitter query source.
-    ///   - kind: The role the query serves.
-    ///   - languageID: The identifier included in diagnostics.
-    ///   - language: The parser used to validate query node names.
-    /// - Returns: A compiled and reusable Tree-sitter query.
-    /// - Throws: ``HighlighterError/invalidQuery(language:kind:message:)`` when
-    ///   Tree-sitter rejects the query.
-    private static func compile(
-        _ source: String,
-        kind: LanguageQueryKind,
-        languageID: LanguageID,
-        language: Language
-    ) throws(HighlighterError) -> Query {
-        do {
-            return try Query(
-                language: language,
-                data: Data(source.utf8)
-            )
-        } catch {
-            throw HighlighterError.invalidQuery(
-                language: languageID,
-                kind: kind,
-                message: queryErrorDescription(error)
-            )
+            return grammar
         }
     }
+}
 
-    /// Converts a Tree-sitter query failure into a stable diagnostic.
-    ///
-    /// - Parameter error: The error emitted while compiling a query.
-    /// - Returns: A description that preserves the reported source offset.
-    private static func queryErrorDescription(_ error: any Error) -> String {
-        guard let queryError = error as? QueryError else {
-            return String(describing: error)
-        }
+/// Names where a language's grammar comes from.
+private enum GrammarSource: Sendable {
+    /// Holds a grammar compiled from caller-supplied JSON.
+    case compiled(TextMateGrammar)
 
-        switch queryError {
-        case .none:
-            return "Tree-sitter reported an unspecified query failure."
-        case .syntax(let offset):
-            return "The query has invalid syntax at UTF-8 offset \(offset)."
-        case .nodeType(let offset):
-            return "The query names an unknown node type at UTF-8 offset \(offset)."
-        case .field(let offset):
-            return "The query names an unknown field at UTF-8 offset \(offset)."
-        case .capture(let offset):
-            return "The query has an invalid capture at UTF-8 offset \(offset)."
-        case .structure(let offset):
-            return "The query has an invalid structure at UTF-8 offset \(offset)."
-        case .unknown(let offset):
-            return "Tree-sitter reported an unknown query error at UTF-8 offset \(offset)."
-        }
-    }
+    /// Names a language of a grammar pack, which compiles it on first use.
+    case packed(TextMateGrammarPack, String)
 }

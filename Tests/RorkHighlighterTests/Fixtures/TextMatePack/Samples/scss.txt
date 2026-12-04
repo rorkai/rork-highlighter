@@ -1,0 +1,37 @@
+@use "sass:math";
+@import "variables";
+
+$accent: #3366ff !default;
+$sizes: (small: 12px, large: 20px);
+
+@mixin card($padding: 1rem) {
+  padding: $padding;
+  border-radius: math.div($padding, 2);
+}
+
+@function rem($px) {
+  @return math.div($px, 16px) * 1rem;
+}
+
+.shelf {
+  @include card(2rem);
+  color: darken($accent, 10%);
+
+  &__item {
+    font-size: rem(14px);
+    &:hover { color: lighten($accent, 5%); }
+  }
+
+  @each $name, $size in $sizes {
+    .text-#{$name} { font-size: $size; }
+  }
+
+  @if $accent == #000 {
+    border: none;
+  } @else {
+    border: 1px solid rgba($accent, .4);
+  }
+  // A line comment
+  %placeholder { margin: 0; }
+  @extend %placeholder;
+}

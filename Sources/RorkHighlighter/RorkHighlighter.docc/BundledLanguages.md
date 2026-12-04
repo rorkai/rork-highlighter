@@ -1,6 +1,6 @@
 # Bundled Languages
 
-Use common Tree-sitter grammars without adding parser packages to an app.
+Use common TextMate grammars without adding grammar packages to an app.
 
 ## Available languages
 
@@ -77,11 +77,11 @@ code, mobile build tooling, and mainstream web formats.
 
 ## Highlight nested languages
 
-Injection queries resolve through the complete standard catalog. HTML and
-single-file web components select their script and style parsers. Tagged
-JavaScript templates can select languages such as GraphQL and SQL. Markdown
-inline content, fenced code, HTML blocks, YAML metadata, and TOML metadata use
-their matching parsers when present.
+A grammar highlights another bundled language by including its grammar. HTML
+selects JavaScript and CSS for its `script` and `style` elements. Vue, Svelte,
+and Astro components select their script and style languages, including
+TypeScript and SCSS. Markdown fenced code uses the grammar of the fence's
+language when the Markdown grammar names it, and MDX does the same.
 
 ```swift
 let markdown = """
@@ -95,9 +95,12 @@ let markdown = """
 let snapshot = try highlighter.highlight(markdown, as: .markdown)
 ```
 
+GraphQL inside a JavaScript tagged template is highlighted as a plain template
+string.
+
 ## Understand distribution
 
-Generated parser and scanner files are native code compiled into the internal
-`CRorkHighlighterParsers` target. Query files are bundled resources loaded by
-`RorkHighlighter`. Apps depend on one library product and only import
-`RorkHighlighter`.
+Every grammar ships in one zlib-compressed resource,
+`TextMate/Grammars.pack`, loaded by `RorkHighlighter`. A language inflates and
+compiles only the grammars it can reach, the first time a document uses it.
+Apps depend on one library product and only import `RorkHighlighter`.

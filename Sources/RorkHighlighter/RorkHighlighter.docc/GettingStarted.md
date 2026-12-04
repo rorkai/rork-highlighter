@@ -38,15 +38,16 @@ let snapshot = try Highlighter().highlight(
 )
 ```
 
-Each ``HighlightSpan`` contains a Tree-sitter capture scope and a
-``UTF16Range``. Spans can overlap because a specific capture may refine a
-broader one. Apply spans in their returned order when resolving theme
-precedence.
+Each ``HighlightSpan`` contains a highlight name such as `keyword` or
+`string.escape` and a ``UTF16Range``. Spans from the highlighter do not
+overlap. Apply spans in their returned order so that hand-built snapshots,
+where a specific span may refine a broader one, resolve theme precedence the
+same way.
 
 ## Choose the next layer
 
 The snapshot and theme APIs are framework agnostic. Read <doc:Theming> to
-resolve capture scopes yourself or <doc:RenderingBackends> to build a reusable
+resolve highlight names yourself or <doc:RenderingBackends> to build a reusable
 renderer.
 
 Read <doc:RenderingAttributedCode> for complete SwiftUI, UIKit, or AppKit

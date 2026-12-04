@@ -1,0 +1,493 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "package": "tm-grammars",
+    "version": "1.32.22"
+  },
+  "languages": [
+    {
+      "id": "astro",
+      "displayName": "Astro",
+      "grammar": "astro",
+      "fileExtensions": [
+        "astro"
+      ]
+    },
+    {
+      "id": "bash",
+      "displayName": "Bash",
+      "grammar": "shellscript",
+      "aliases": [
+        "sh",
+        "shell"
+      ],
+      "fileExtensions": [
+        "bash",
+        "bats",
+        "sh",
+        "zsh"
+      ],
+      "filenames": [
+        ".bash_profile",
+        ".bashrc",
+        ".profile",
+        ".zprofile",
+        ".zshrc"
+      ]
+    },
+    {
+      "id": "c",
+      "displayName": "C",
+      "grammar": "c",
+      "fileExtensions": [
+        "c",
+        "h"
+      ]
+    },
+    {
+      "id": "cpp",
+      "displayName": "C++",
+      "grammar": "cpp",
+      "aliases": [
+        "c++",
+        "cplusplus",
+        "cxx"
+      ],
+      "fileExtensions": [
+        "cc",
+        "cpp",
+        "cxx",
+        "hh",
+        "hpp",
+        "hxx",
+        "ipp",
+        "tpp"
+      ]
+    },
+    {
+      "id": "css",
+      "displayName": "CSS",
+      "grammar": "css",
+      "fileExtensions": [
+        "css"
+      ]
+    },
+    {
+      "id": "dockerfile",
+      "displayName": "Dockerfile",
+      "grammar": "docker",
+      "aliases": [
+        "docker"
+      ],
+      "filenames": [
+        "Containerfile",
+        "Dockerfile"
+      ]
+    },
+    {
+      "id": "dotenv",
+      "displayName": "dotenv",
+      "grammar": "dotenv",
+      "aliases": [
+        "env"
+      ],
+      "fileExtensions": [
+        "env"
+      ],
+      "filenames": [
+        ".env",
+        ".env.development",
+        ".env.example",
+        ".env.local",
+        ".env.production",
+        ".env.test"
+      ]
+    },
+    {
+      "id": "go",
+      "displayName": "Go",
+      "grammar": "go",
+      "aliases": [
+        "golang"
+      ],
+      "fileExtensions": [
+        "go"
+      ]
+    },
+    {
+      "id": "graphql",
+      "displayName": "GraphQL",
+      "grammar": "graphql",
+      "aliases": [
+        "gql"
+      ],
+      "fileExtensions": [
+        "gql",
+        "graphql",
+        "graphqls"
+      ]
+    },
+    {
+      "id": "groovy",
+      "displayName": "Groovy",
+      "grammar": "groovy",
+      "fileExtensions": [
+        "gradle",
+        "groovy",
+        "gsh",
+        "gvy",
+        "gy"
+      ]
+    },
+    {
+      "id": "html",
+      "displayName": "HTML",
+      "grammar": "html",
+      "aliases": [
+        "htm"
+      ],
+      "fileExtensions": [
+        "htm",
+        "html",
+        "xhtml"
+      ]
+    },
+    {
+      "id": "java",
+      "displayName": "Java",
+      "grammar": "java",
+      "fileExtensions": [
+        "java"
+      ]
+    },
+    {
+      "id": "javascript",
+      "displayName": "JavaScript",
+      "grammar": "javascript",
+      "aliases": [
+        "js",
+        "jsx",
+        "node"
+      ],
+      "fileExtensions": [
+        "cjs",
+        "js",
+        "jsx",
+        "mjs"
+      ]
+    },
+    {
+      "id": "jsdoc",
+      "displayName": "JSDoc",
+      "grammar": "jsdoc",
+      "aliases": [
+        "js-doc"
+      ]
+    },
+    {
+      "id": "json",
+      "displayName": "JSON",
+      "grammar": "json",
+      "fileExtensions": [
+        "geojson",
+        "json"
+      ],
+      "filenames": [
+        "Package.resolved"
+      ]
+    },
+    {
+      "id": "json5",
+      "displayName": "JSON5",
+      "grammar": "json5",
+      "aliases": [
+        "jsonc"
+      ],
+      "fileExtensions": [
+        "json5",
+        "jsonc"
+      ],
+      "filenames": [
+        "jsconfig.json",
+        "tsconfig.json"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "displayName": "Kotlin",
+      "grammar": "kotlin",
+      "aliases": [
+        "kt",
+        "kts"
+      ],
+      "fileExtensions": [
+        "kt",
+        "kts"
+      ]
+    },
+    {
+      "id": "markdown",
+      "displayName": "Markdown",
+      "grammar": "markdown",
+      "aliases": [
+        "md"
+      ],
+      "fileExtensions": [
+        "markdown",
+        "md",
+        "mdown",
+        "mkd",
+        "mkdn"
+      ]
+    },
+    {
+      "id": "markdown-inline",
+      "displayName": "Markdown Inline",
+      "grammar": "markdown-inline",
+      "aliases": [
+        "markdown_inline"
+      ]
+    },
+    {
+      "id": "mdx",
+      "displayName": "MDX",
+      "grammar": "mdx",
+      "fileExtensions": [
+        "mdx"
+      ]
+    },
+    {
+      "id": "objective-c",
+      "displayName": "Objective-C",
+      "grammar": "objective-c",
+      "aliases": [
+        "obj-c",
+        "objc"
+      ],
+      "fileExtensions": [
+        "m",
+        "mm"
+      ]
+    },
+    {
+      "id": "properties",
+      "displayName": "Java Properties",
+      "grammar": "ini",
+      "aliases": [
+        "java-properties"
+      ],
+      "fileExtensions": [
+        "properties"
+      ]
+    },
+    {
+      "id": "python",
+      "displayName": "Python",
+      "grammar": "python",
+      "aliases": [
+        "py"
+      ],
+      "fileExtensions": [
+        "py",
+        "pyi",
+        "pyw"
+      ]
+    },
+    {
+      "id": "regex",
+      "displayName": "Regular Expression",
+      "grammar": "regexp",
+      "aliases": [
+        "regexp"
+      ]
+    },
+    {
+      "id": "ruby",
+      "displayName": "Ruby",
+      "grammar": "ruby",
+      "aliases": [
+        "rb"
+      ],
+      "fileExtensions": [
+        "gemspec",
+        "podspec",
+        "rake",
+        "rb"
+      ],
+      "filenames": [
+        "Brewfile",
+        "Fastfile",
+        "Gemfile",
+        "Podfile",
+        "Rakefile"
+      ]
+    },
+    {
+      "id": "rust",
+      "displayName": "Rust",
+      "grammar": "rust",
+      "aliases": [
+        "rs"
+      ],
+      "fileExtensions": [
+        "rs"
+      ]
+    },
+    {
+      "id": "scss",
+      "displayName": "SCSS",
+      "grammar": "scss",
+      "fileExtensions": [
+        "scss"
+      ]
+    },
+    {
+      "id": "sql",
+      "displayName": "SQL",
+      "grammar": "sql",
+      "fileExtensions": [
+        "sql"
+      ]
+    },
+    {
+      "id": "svelte",
+      "displayName": "Svelte",
+      "grammar": "svelte",
+      "fileExtensions": [
+        "svelte"
+      ]
+    },
+    {
+      "id": "swift",
+      "displayName": "Swift",
+      "grammar": "swift",
+      "aliases": [
+        "swiftlang"
+      ],
+      "fileExtensions": [
+        "swift"
+      ]
+    },
+    {
+      "id": "toml",
+      "displayName": "TOML",
+      "grammar": "toml",
+      "fileExtensions": [
+        "toml"
+      ]
+    },
+    {
+      "id": "tsx",
+      "displayName": "TSX",
+      "grammar": "tsx",
+      "aliases": [
+        "react-typescript"
+      ],
+      "fileExtensions": [
+        "tsx"
+      ]
+    },
+    {
+      "id": "typescript",
+      "displayName": "TypeScript",
+      "grammar": "typescript",
+      "aliases": [
+        "ts"
+      ],
+      "fileExtensions": [
+        "cts",
+        "mts",
+        "ts"
+      ]
+    },
+    {
+      "id": "vue",
+      "displayName": "Vue",
+      "grammar": "vue",
+      "fileExtensions": [
+        "vue"
+      ]
+    },
+    {
+      "id": "xml",
+      "displayName": "XML",
+      "grammar": "xml",
+      "fileExtensions": [
+        "plist",
+        "storyboard",
+        "svg",
+        "xib",
+        "xml"
+      ]
+    },
+    {
+      "id": "yaml",
+      "displayName": "YAML",
+      "grammar": "yaml",
+      "aliases": [
+        "yml"
+      ],
+      "fileExtensions": [
+        "yaml",
+        "yml"
+      ],
+      "filenames": [
+        "Podfile.lock"
+      ]
+    }
+  ],
+  "supportingGrammars": [
+    "cpp-macro",
+    "html-derivative",
+    "markdown-vue",
+    "vue-directives",
+    "vue-interpolations",
+    "vue-sfc-style-variable-injection"
+  ],
+  "authoredGrammars": [
+    {
+      "name": "jsdoc",
+      "embedded": [
+        "javascript"
+      ],
+      "grammar": {
+        "name": "JSDoc",
+        "scopeName": "source.jsdoc",
+        "patterns": [
+          {
+            "include": "source.js#docblock"
+          }
+        ]
+      }
+    },
+    {
+      "name": "markdown-inline",
+      "embedded": [
+        "markdown"
+      ],
+      "grammar": {
+        "name": "Markdown Inline",
+        "scopeName": "text.markdown.inline",
+        "patterns": [
+          {
+            "include": "text.html.markdown#inline"
+          }
+        ]
+      }
+    }
+  ],
+  "licenseOverrides": [
+    {
+      "grammar": "toml",
+      "spdx": "LicenseRef-TextMate-Bundle",
+      "text": "Tools/TextMate/Licenses/toml.txt",
+      "source": "https://github.com/textmate/toml.tmbundle/blob/e82b64c1e86396220786846201e9aa3f0a2d9ca2/README.mdown"
+    },
+    {
+      "grammar": "yaml",
+      "spdx": "MIT",
+      "text": "Tools/TextMate/Licenses/yaml.txt",
+      "source": "https://github.com/textmate/yaml.tmbundle/blob/e54ceae3b719506dba7e481a77cea4a8b576ae46/Syntaxes/YAML-license.txt"
+    }
+  ]
+}

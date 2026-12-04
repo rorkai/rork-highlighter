@@ -1,0 +1,20 @@
+{
+  "name": "shelf",
+  "version": "1.2.0",
+  "private": true,
+  "count": 42,
+  "ratio": -0.5e10,
+  "tags": ["alpha", "beta", "gamma"],
+  "owner": null,
+  "escapes": "line\nbreak \"quoted\" é \\ slash",
+  "nested": {
+    "enabled": false,
+    "limits": { "low": 1, "high": 9.75 },
+    "items": [
+      { "id": 1, "label": "first" },
+      { "id": 2, "label": "second", "extra": [true, false, null] }
+    ]
+  },
+  "empty": {},
+  "list": []
+}

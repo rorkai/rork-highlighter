@@ -14,7 +14,7 @@ public struct HighlightUpdate: Hashable, Sendable {
 
     /// Returns the new-document ranges for incremental rendering.
     ///
-    /// The result combines the replacement with Tree-sitter's invalidation
+    /// The result combines the replacement with the session's invalidation
     /// ranges. Overlapping and adjacent ranges are merged, empty ranges are
     /// omitted, and the remaining ranges are sorted by location.
     public var renderingRanges: [UTF16Range] {

@@ -1,0 +1,30 @@
+@import url("reset.css");
+@charset "utf-8";
+
+:root {
+  --accent: #3366ff;
+  --gap: 1.5rem;
+}
+
+/* Layout */
+.shelf > .item:not(.hidden)::before,
+#main a[href^="https"]:hover {
+  content: "\2022";
+  margin: 0 auto calc(var(--gap) * 2);
+  color: rgba(51, 102, 255, 0.8);
+  transition: color 150ms ease-in-out, transform 0.2s;
+}
+
+@media (max-width: 600px) and (prefers-color-scheme: dark) {
+  body { background: hsl(220 15% 10%); font: 14px/1.4 -apple-system, sans-serif; }
+}
+
+@keyframes pulse {
+  from { opacity: 1; }
+  50% { opacity: .5 !important; }
+  to { transform: scale(1.05) rotate(2deg); }
+}
+
+@supports (display: grid) {
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}

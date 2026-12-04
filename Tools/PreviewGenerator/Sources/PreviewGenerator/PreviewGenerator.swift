@@ -593,7 +593,7 @@ private enum PreviewGeneratorError: Error, CustomStringConvertible {
     /// AppKit could not decode the committed backdrop.
     case couldNotLoadBackdrop(URL)
 
-    /// Tree-sitter could not parse and highlight the Swift fixture.
+    /// The highlighter could not highlight the Swift fixture.
     case couldNotHighlight(String)
 
     /// Native attributed output could not render the highlighted snapshot.

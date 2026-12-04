@@ -1,0 +1,17 @@
+{
+  "name": "rork-highlighter-textmate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "references": "node generate-references.mjs"
+  },
+  "dependencies": {
+    "tm-grammars": "1.32.22",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.0"
+  }
+}

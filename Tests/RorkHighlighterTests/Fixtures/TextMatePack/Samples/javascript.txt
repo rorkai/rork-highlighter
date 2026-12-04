@@ -1,0 +1,49 @@
+// @ts-check
+import { readFile } from "node:fs/promises";
+import * as path from "node:path";
+
+/**
+ * Loads items from a JSON file.
+ * @param {string} file The file to read.
+ * @returns {Promise<Array<{name: string, count: number}>>} The items.
+ */
+export async function loadItems(file) {
+  const text = await readFile(path.resolve(file), "utf8");
+  return JSON.parse(text).items ?? [];
+}
+
+class Shelf extends EventTarget {
+  #items = new Map();
+  static LIMIT = 0x40;
+
+  constructor(items = []) {
+    super();
+    for (const { name, count = 0 } of items) this.#items.set(name, count);
+  }
+
+  get size() { return this.#items.size; }
+
+  add(name, count = 1) {
+    if (this.size >= Shelf.LIMIT) throw new RangeError(`Shelf full at ${this.size}`);
+    this.#items.set(name, (this.#items.get(name) || 0) + count);
+    this.dispatchEvent(new CustomEvent("change", { detail: { name } }));
+    return this;
+  }
+}
+
+const pattern = /^(?<name>[a-z]+)-(\d{2,})$/giu;
+const total = [1, 2.5, 3e2, 0b101, 0o17, 0xff, 10n].reduce((sum, n) => sum + Number(n), 0);
+let label = total > 100 ? 'many' : "few";
+label ||= "none";
+
+function* ids(start = 0) {
+  while (true) yield start++;
+}
+
+const Button = ({ onClick, children }) => (
+  <button className="primary" onClick={onClick} disabled={!children}>
+    {children}
+  </button>
+);
+
+export default { Shelf, ids, Button, pattern, label, typeof: typeof total, void: void 0 };

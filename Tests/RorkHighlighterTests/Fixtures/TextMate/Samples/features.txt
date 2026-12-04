@@ -1,0 +1,27 @@
+#!/usr/bin/env fixture
+#!/not/a/shebang
+let value = 42.5 // TODO shout LOUD
+/* block NOTE /* nested */ still @tag */
+func greet(name: String, count: Int) "hi \(name + 1) and \"q\" TODO"
+let café = "naïve 😀 \n" // ünïcode
+<x>inner <i>text</i>! more</i> tail</x> after
+<B>bold</B> after
+<<END
+raw text "not a string"
+END
+> quoted let a = 1
+> second line
+after quote
+- item one
+  continued let b = 2
+not continued
+##"raw "# still"## done
+@{ label rest } @{x}
+```embedded
+3.14 (let inside = 1) word @mention
+```
+loop end
+~stop here
+^^repeat
+%%loop
+after loop

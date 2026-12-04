@@ -1,0 +1,38 @@
+# Queries for the shelf service
+schema {
+  query: Query
+  mutation: Mutation
+}
+
+"""
+An item on a shelf.
+"""
+type Item implements Node @key(fields: "id") {
+  id: ID!
+  name: String!
+  count: Int = 0
+  tags(first: Int = 10): [String!]! @deprecated(reason: "Use labels")
+}
+
+enum Kind { FRUIT VEGETABLE OTHER }
+
+input ItemInput {
+  name: String!
+  kind: Kind = FRUIT
+}
+
+query ShelfItems($first: Int!, $after: String) {
+  items(first: $first, after: $after) {
+    ...ItemFields
+    ... on Item { tags }
+  }
+}
+
+fragment ItemFields on Item {
+  id
+  name
+}
+
+mutation AddItem($input: ItemInput!) {
+  addItem(input: $input) { id count }
+}

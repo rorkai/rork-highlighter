@@ -1,0 +1,49 @@
+import React, { useEffect, useMemo, useState, type ReactNode } from "react";
+
+/** Describes an item on a shelf. */
+export interface Item {
+  readonly id: string;
+  name: string;
+  count?: number;
+}
+
+type Props<T extends Item = Item> = {
+  title: string;
+  items: T[];
+  renderEmpty?: () => ReactNode;
+  onSelect(item: T): void;
+};
+
+enum Sort { Name = "name", Count = "count" }
+
+export function Shelf<T extends Item>({ title, items, renderEmpty, onSelect }: Props<T>) {
+  const [sort, setSort] = useState<Sort>(Sort.Name);
+  const sorted = useMemo(
+    () => [...items].sort((a, b) => (sort === Sort.Name ? a.name.localeCompare(b.name) : (b.count ?? 0) - (a.count ?? 0))),
+    [items, sort],
+  );
+
+  useEffect(() => {
+    document.title = `${title} (${items.length})`;
+  }, [title, items.length]);
+
+  if (sorted.length === 0) return <>{renderEmpty?.() ?? <p className="empty">Nothing yet</p>}</>;
+
+  return (
+    <section aria-label={title} data-sort={sort}>
+      <h2>{title}</h2>
+      <button type="button" onClick={() => setSort(sort === Sort.Name ? Sort.Count : Sort.Name)}>
+        Sort by {sort}
+      </button>
+      <ul>
+        {sorted.map((item) => (
+          <li key={item.id} onClick={() => onSelect(item)} style={{ fontWeight: item.count! > 2 ? 600 : 400 }}>
+            {item.name} <small>&times;{item.count ?? 0}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default Shelf as <T extends Item>(props: Props<T>) => JSX.Element;

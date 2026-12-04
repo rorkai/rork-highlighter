@@ -1,35 +1,54 @@
 # Architecture
 
-Rork Highlighter separates parser ownership from document highlighting. The
+Rork Highlighter separates grammar ownership from document highlighting. The
 public API remains stable as the bundled catalog and its tooling grow.
 
 ## Public values
 
 `LanguageID` and `LanguageCatalog` resolve canonical identifiers, aliases,
-filenames, and file extensions without exposing mutable parser state.
+filenames, and file extensions without exposing grammar state.
 
 `HighlightSnapshot`, `HighlightSpan`, `StyledHighlight`, and `UTF16Range` are
 immutable `Sendable` values. A snapshot can resolve its spans through a theme
 into ordered styled highlights without selecting a rendering framework.
-Highlight ranges use UTF-16 because Foundation text systems and the
-SwiftTreeSitter convenience API share that coordinate space.
+Highlight ranges use UTF-16 because Foundation text systems use that
+coordinate space, while the tokenizer itself matches UTF-8.
 
-## Parser ownership
+## Tokenizing
 
-One-shot highlighting creates an isolated language layer for each call.
-`HighlightSession` owns a persistent language layer inside an actor. The actor
-serializes edits and keeps mutable Tree-sitter state from crossing concurrency
-boundaries.
+The engine under `Sources/RorkHighlighter/TextMate` is a Swift port of the
+vscode-textmate tokenizer. It reads a document one line at a time. Each line
+starts from the rule stack the previous line ended with, and its matches come
+from Oniguruma, the regular expression library TextMate grammars are written
+for. A line shorter than 1,000 bytes is searched with one Oniguruma regex set.
+A longer line is searched one pattern at a time and reuses each pattern's last
+match while it is still ahead, as vscode-oniguruma does.
 
-An incremental edit updates the existing syntax tree before reparsing. The
-session retains captures outside the invalidated syntax region and queries only
-the changed portion before assembling a complete snapshot. `HighlightUpdate`
-also exposes merged rendering ranges so any incremental backend can refresh
-only the affected portion of its destination.
+`HighlightScopeMap` names each token. A token takes the name of its innermost
+TextMate scope that a rule covers, and the longest dotted rule wins. The names
+are the hierarchical highlight names the themes style, so a theme never
+depends on how a grammar spells its scopes. Adjacent tokens with the same name
+merge into one span, and spans from the highlighter never overlap.
+
+## Document ownership
+
+One-shot highlighting tokenizes a new document for each call.
+`HighlightSession` owns one document inside an actor, which serializes edits.
+
+A document keeps every line's spans and its end state. An edit tokenizes again
+from the first changed line and stops at the first line after the edit whose
+end state matches the state it had before. `HighlightUpdate` reports that span
+of lines as its invalidation range and also exposes merged rendering ranges, so
+any incremental backend can refresh only the affected portion of its
+destination.
+
+A line's spans depend only on its own text and the lines before it. Appending
+text can therefore change only the last line, and
+`HighlightSnapshot.stableUTF16Length` is the start of that line.
 
 ## Rendering boundaries
 
-The parser and theme layers do not depend on a presentation framework.
+The tokenizer and theme layers do not depend on a presentation framework.
 `HighlightRenderer` lets a backend select its own target and typed failure
 without prescribing storage, layout, drawing, or font objects.
 
@@ -40,58 +59,39 @@ an editor.
 
 ## Language definitions
 
-`HighlightLanguage` combines a process-lifetime parser pointer with immutable
-metadata and query sources. It validates the parser ABI and compiles every
-query during initialization.
+`HighlightLanguage` holds discovery metadata and a grammar source. A bundled
+language names its grammar in the pack, and a custom language holds a grammar
+compiled from caller-supplied JSON. A bundled grammar compiles when its
+language is first used, and each regular expression compiles the first time a
+line needs it. Compiled grammars are cached and shared between threads.
 
-Injection names pass through the same catalog alias resolver as public language
-lookups. This keeps names such as `js`, `javascript`, and `tsx` out of
-document-specific switch statements.
+Embedded languages come from the grammars themselves. A grammar includes
+another by its scope name, as HTML includes JavaScript for `script` elements,
+and a grammar that lists scopes under `injectTo` adds its patterns to them.
 
-## Generated packs
+## Grammar pack
 
-`CRorkHighlighterParsers` is one internal Clang target containing every native
-parser in the common pack. Each grammar keeps its generated parser header beside
-its C sources because Tree-sitter ABI 14 and ABI 15 generated sources use
-different structure spellings. The Tree-sitter runtime supports both ABIs.
+`TextMateGrammars.json` maps each bundled language to a grammar from a pinned
+tm-grammars release. A language may load its own grammar and, transitively,
+the grammars it embeds that belong to another bundled language or are listed
+as supporting grammars. Injections from unrelated languages never apply.
 
-The public `RorkHighlighter` target contains query resources and generated Swift
-catalog wiring. SwiftPM therefore compiles C and Swift in their appropriate
-targets while consumers receive one `RorkHighlighter` product and import.
+`Tools/TextMate/build-pack.mjs` writes every grammar as a separate zlib stream
+behind a JSON index into
+`Sources/RorkHighlighter/Resources/TextMate/Grammars.pack`. A language inflates
+only the grammars it can reach. `TextMateGrammars.lock.json` records the pack's
+SHA-256 digest and the source and license of every grammar.
 
-The common pack remains source-based on every supported platform. Consumer
-benchmarks found that a precompiled parser artifact did not materially improve
-fresh or incremental builds once its resolution cost was included. Source
-delivery also keeps the package portable and avoids a separate release,
-platform-slice, checksum, and fallback pipeline. The distribution benchmark
-continues to track clean-build time so this decision can be revisited if the
-catalog grows enough to change the tradeoff.
-
-`LanguagePack.json` records upstream repositories, exact revisions, parser entry
-points, aliases, filenames, extensions, native files, and query composition.
-The update script generates the documented C header and Swift catalog from this
-manifest. `LanguagePack.lock.json` records a SHA-256 digest for every managed
-output.
-
-Some grammars inherit compatible query fragments from another pinned
-repository. TypeScript and TSX use JavaScript fragments, while component
-languages reuse matching HTML fragments. The fixture suite compiles each
-combined query against its parser before a pack change is accepted.
-
-Two authored translation units wrap the Python and YAML scanners. They isolate
-Apple Clang narrowing diagnostics whose values are bounded by Tree-sitter's
-fixed serialization buffer. The upstream scanner files remain unmodified and
-locked.
-
-Apple application builds must compile and sign parser code at build time.
-Downloaded native grammar libraries are not part of the iOS distribution
-model. Queries, themes, and other non-executable metadata can have a separate
-update policy when compatibility is validated.
+The library's code does not grow with the language count. All grammar data is
+one compressed resource, which matters on platforms whose application code is
+encrypted and therefore does not compress for download.
 
 ## Licensing
 
-Rork-maintained Swift code uses Apache-2.0. Tree-sitter, SwiftTreeSitter, parser
-sources, and query files retain their upstream licenses.
+Rork-maintained Swift code uses Apache-2.0. Oniguruma, the bundled grammars,
+and the vscode-textmate design the tokenizer ports retain their upstream
+licenses, which `THIRD_PARTY_NOTICES.md` and `ThirdPartyLicenses/TextMate`
+record.
 
-The language update rejects licenses outside the approved permissive set. Local
-validation then verifies exact checked-in bytes against the generated lock.
+The pack build rejects a grammar without a permissive license. Local validation
+then verifies the checked-in pack against its lock.

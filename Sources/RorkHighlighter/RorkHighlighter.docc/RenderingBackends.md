@@ -8,16 +8,16 @@ does not require SwiftUI, UIKit, AppKit, or TextKit.
 
 ## Understand the contract
 
-``HighlightRenderer`` separates parsed highlighting state from its final
+``HighlightRenderer`` separates highlighting state from its final
 presentation. Each implementation selects a target and typed failure while the
 highlighter supplies the same renderer-neutral values:
 
 - ``HighlightSnapshot`` contains the complete source, revision, language, and
-  ordered capture spans.
+  ordered highlight spans.
 - ``HighlightUpdate`` contains the latest complete snapshot and the ranges
   affected by an edit.
-- ``HighlightTheme`` resolves each capture span into a platform-neutral style.
-- ``StyledHighlight`` pairs each semantic capture with its resolved style.
+- ``HighlightTheme`` resolves each span into a platform-neutral style.
+- ``StyledHighlight`` pairs each span with its resolved style.
 
 The protocol does not prescribe drawing commands, layout, font objects, or
 storage ownership. A Metal backend can encode GPU data, a terminal backend can
@@ -62,10 +62,10 @@ struct CodeSurfaceRenderer: HighlightRenderer {
     /// Reports failures through the surface's error type.
     typealias Failure = CodeSurfaceError
 
-    /// Resolves capture scopes through this theme.
+    /// Resolves highlight names through this theme.
     var theme: HighlightTheme
 
-    /// Applies every ordered capture from a complete snapshot.
+    /// Applies every ordered span from a complete snapshot.
     ///
     /// - Parameters:
     ///   - snapshot: The complete highlighting state to render.
@@ -83,7 +83,7 @@ struct CodeSurfaceRenderer: HighlightRenderer {
 }
 ```
 
-Capture order is significant because later overlapping spans can refine styles
+Span order is significant because later overlapping spans can refine styles
 applied by earlier spans. A backend can preserve the ordered operations shown
 above or flatten them into its own nonoverlapping representation.
 
@@ -91,7 +91,7 @@ above or flatten them into its own nonoverlapping representation.
 
 Implement the update overload when the target can replace styling in only part
 of a document. ``HighlightUpdate/renderingRanges`` combines the replacement
-range with Tree-sitter's invalidation ranges, removes empty ranges, and merges
+range with the session's invalidation ranges, removes empty ranges, and merges
 adjacent or overlapping regions.
 
 The latest complete spans remain available through

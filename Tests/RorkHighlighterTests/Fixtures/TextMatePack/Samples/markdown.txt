@@ -1,0 +1,47 @@
+# Shelf Notes
+
+A short guide with **bold**, *italic*, ~~struck~~, `inline code`, and a [link](https://example.com "title").
+
+## Lists
+
+- First item
+- Second item with `code`
+  - Nested item
+1. Ordered one
+2. Ordered two
+- [ ] An open task
+- [x] A finished task
+
+> A quoted line
+> that continues here.
+
+---
+
+```swift
+let total = items.reduce(0) { $0 + $1.count }
+```
+
+```ts
+const total: number = items.length;
+```
+
+```python
+print(sum(item.count for item in items))
+```
+
+    indented code block
+
+| Column | Value |
+| ------ | ----: |
+| one    |     1 |
+
+Text with an image ![alt text](image.png) and an autolink <https://example.com>.
+
+<div align="center">Inline <em>HTML</em></div>
+
+Setext Heading
+==============
+
+[ref]: https://example.com/reference
+Trailing text with a hard break  
+and \*escaped\* characters.

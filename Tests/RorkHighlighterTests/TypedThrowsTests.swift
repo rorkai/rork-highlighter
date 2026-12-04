@@ -16,15 +16,9 @@ struct TypedThrowsTests {
         let makeHighlighter: () throws(HighlighterError) -> Highlighter = {
             try Highlighter()
         }
-        let makeMissingParserLanguage: () throws(HighlighterError) -> HighlightLanguage =
-            {
-                try HighlightLanguage(
-                    id: "missing",
-                    displayName: "Missing",
-                    treeSitterLanguage: nil,
-                    highlightsQuery: "(identifier) @variable"
-                )
-            }
+        let makeLanguage: (Data) throws(HighlighterError) -> HighlightLanguage = {
+            try HighlightLanguage(id: "broken", displayName: "Broken", grammar: $0)
+        }
 
         let catalog = try makeCatalog()
         let rebuildCatalog: ([HighlightLanguage]) throws(HighlighterError) -> LanguageCatalog =
@@ -67,8 +61,8 @@ struct TypedThrowsTests {
             UTF16Range(location: 9, length: 1),
             "2"
         )
-        #expect(throws: HighlighterError.missingParser("missing")) {
-            try makeMissingParserLanguage()
+        #expect(throws: HighlighterError.self) {
+            try makeLanguage(Data("[]".utf8))
         }
     }
 }

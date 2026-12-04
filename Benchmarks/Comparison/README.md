@@ -73,11 +73,11 @@ latency only.
 ## Workload boundaries
 
 The `HighlightResult` group exercises each Swift library's public semantic
-result. Rork Highlighter returns Tree-sitter query captures in Foundation-native
-UTF-16 ranges, HighlightKit returns flat tokens, and swift-highlight returns its
-token tree. These outputs have different richness, so the group represents each
-library's practical public highlighting boundary rather than an identical
-internal parser operation.
+result. Rork Highlighter returns highlight spans derived from TextMate scopes in
+Foundation-native UTF-16 ranges, HighlightKit returns flat tokens, and
+swift-highlight returns its token tree. These outputs have different richness,
+so the group represents each library's practical public highlighting boundary
+rather than an identical internal operation.
 
 Swift is the canonical corpus because it is supported by every compared engine
 and exercises the native output APIs relevant to Apple-platform clients.
@@ -95,7 +95,7 @@ practical end-to-end output rather than an identical count of style attributes.
 The `HTMLEndToEnd` group compares swift-highlight with the original highlight.js
 implementation. Highlight.js has no public parse-only API and its documented
 highlighting result contains escaped HTML, so it must not be presented as a raw
-parser comparison with Rork Highlighter.
+tokenizer comparison with Rork Highlighter.
 
 The `EditorEdit` group measures Rork Highlighter's arbitrary incremental edit.
 The other libraries do not expose an equivalent editing session, so their
@@ -113,5 +113,5 @@ Run at least two campaigns before publishing a ratio. GitHub-hosted runner
 results are useful for smoke testing but are not stable regression thresholds.
 
 Performance does not prove highlighting correctness. Accuracy claims require a
-separate syntax corpus with expected captures for malformed input, nested
+separate syntax corpus with expected highlights for malformed input, nested
 languages, interpolation, raw strings, comments, and modern language features.

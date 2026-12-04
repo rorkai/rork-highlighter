@@ -4,7 +4,7 @@
 /// overlap. Rendering backends should apply later values after earlier values
 /// when they need the same refinement behavior as the original captures.
 public struct StyledHighlight: Hashable, Sendable, Codable {
-    /// Holds the semantic capture and source range produced by Tree-sitter.
+    /// Holds the highlight name and source range produced by the highlighter.
     public let span: HighlightSpan
 
     /// Holds the renderer-neutral style resolved by a theme.

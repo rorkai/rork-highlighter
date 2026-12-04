@@ -241,25 +241,24 @@
             }
         }
 
-        /// Confirms a capture that splits a composed character is rejected.
+        /// Confirms a capture that ends inside a composed character styles
+        /// the whole character, since `AttributedString` styles characters.
+        ///
+        /// - Throws: ``HighlightRenderingError`` when rendering fails.
         @Test
-        func rejectsSplitComposedCharacter() {
-            let invalidRange = UTF16Range(location: 0, length: 1)
+        func widensSplitComposedCharacter() throws(HighlightRenderingError) {
             let snapshot = makeSnapshot(
-                text: "e\u{301}",
+                text: "e\u{301}x",
                 highlights: [
-                    HighlightSpan(scope: "string", range: invalidRange)
+                    HighlightSpan(scope: "string", range: UTF16Range(location: 0, length: 1))
                 ]
             )
 
-            #expect(
-                throws:
-                    HighlightRenderingError.invalidUTF16Boundary(
-                        invalidRange
-                    )
-            ) {
-                try snapshot.attributedString(theme: .rorkDark)
-            }
+            let rendered = try snapshot.attributedString(theme: .rorkDark)
+            let stringColor = HighlightTheme.rorkDark.style(for: "string")
+                .foregroundColor.map(swiftUIColor)
+            let styled = rendered.runs.filter { $0.foregroundColor == stringColor }
+            #expect(styled.map { String(rendered[$0.range].characters) } == ["e\u{301}"])
         }
 
         /// Confirms the public method exposes only rendering domain failures.

@@ -65,21 +65,22 @@ DISTRIBUTION_PROBE_SOURCE_DIRECTORY = (
     / "DistributionProbe"
 )
 
-# Authored C declarations use the same line-oriented documentation style.
-C_HEADER_DIRECTORY = (
-    REPOSITORY_ROOT
-    / "Sources"
-    / "CRorkHighlighterParsers"
-    / "include"
+# The Oniguruma target mixes upstream files with a few authored ones, so its
+# authored headers and sources are listed one by one.
+ONIGURUMA_DIRECTORY = REPOSITORY_ROOT / "Sources" / "COniguruma"
+
+# Authored Oniguruma headers document every declaration.
+ONIGURUMA_HEADERS = (ONIGURUMA_DIRECTORY / "include" / "COniguruma.h",)
+
+# Authored Oniguruma files explain their purpose before any code.
+ONIGURUMA_AUTHORED_FILES = (
+    ONIGURUMA_DIRECTORY / "include" / "COniguruma.h",
+    ONIGURUMA_DIRECTORY / "src" / "config.h",
+    *sorted((ONIGURUMA_DIRECTORY / "wrappers").glob("*.c")),
 )
 
-# Authored C translation units explain their purpose before implementation.
-C_SOURCE_DIRECTORY = (
-    REPOSITORY_ROOT
-    / "Sources"
-    / "CRorkHighlighterParsers"
-    / "wrappers"
-)
+# The zlib module map exposes one authored umbrella header.
+ZLIB_HEADER = REPOSITORY_ROOT / "Sources" / "CZlib" / "CZlib.h"
 
 # The package's DocC catalog is converted on hosts that provide Xcode.
 DOCC_CATALOG = SOURCE_DIRECTORY / f"{MODULE_NAME}.docc"
@@ -234,13 +235,13 @@ def swift_distribution_probe_paths() -> list[Path]:
 
 
 def c_header_paths() -> list[Path]:
-    """Returns authored C headers exposed by the parser target."""
-    return sorted(C_HEADER_DIRECTORY.rglob("*.h"))
+    """Returns authored C headers exposed by the C targets."""
+    return sorted([*ONIGURUMA_HEADERS, ZLIB_HEADER])
 
 
 def c_source_paths() -> list[Path]:
-    """Returns authored C translation units outside the vendor tree."""
-    return sorted(C_SOURCE_DIRECTORY.rglob("*.c"))
+    """Returns authored C files outside the vendor trees."""
+    return sorted([*ONIGURUMA_AUTHORED_FILES, ZLIB_HEADER])
 
 
 def has_leading_doc_comment(lines: list[str], index: int) -> bool:

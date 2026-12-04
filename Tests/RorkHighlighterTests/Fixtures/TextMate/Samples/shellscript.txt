@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Builds the sample archive and reports its size.
+set -euo pipefail
+
+readonly OUTPUT_DIR="${1:-./out}"
+declare -a FILES=(one.txt "two words.txt" three.txt)
+count=0
+
+log() {
+  local level="$1"; shift
+  printf '[%s] %s\n' "$level" "$*" >&2
+}
+
+function cleanup {
+  rm -rf "$OUTPUT_DIR/tmp"
+}
+trap cleanup EXIT
+
+mkdir -p "$OUTPUT_DIR/tmp"
+for file in "${FILES[@]}"; do
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    cp -- "$file" "$OUTPUT_DIR/tmp/"
+    count=$((count + 1))
+  elif [ -d "$file" ]; then
+    log WARN "skipping directory $file"
+  else
+    log INFO "missing: ${file%.txt}"
+  fi
+done
+
+case "${2:-}" in
+  --quiet|-q) exec >/dev/null ;;
+  *) : ;;
+esac
+
+size=$(du -sk "$OUTPUT_DIR/tmp" | cut -f1)
+echo "copied $count files, ${size} KiB" | tee -a "$OUTPUT_DIR/log.txt"
+
+cat <<EOF2
+Summary for $OUTPUT_DIR
+  files: $count
+EOF2
+
+cat <<'RAW'
+No $expansion here
+RAW
+
+while read -r line; do
+  [[ $line =~ ^#.* ]] && continue
+  echo "${line^^}"
+done < "$OUTPUT_DIR/log.txt"
+
+export PATH="$HOME/bin:$PATH"
+test -n "${CI:-}" && echo 'running in CI' || true

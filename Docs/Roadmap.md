@@ -9,8 +9,8 @@ the initial API and correctness guarantees.
   language fixtures green on macOS, iOS, and Linux.
 - Preserve complete DocC coverage for maintained declarations.
 - Maintain public-workflow benchmarks for catalog initialization, one-shot
-  highlighting, incremental edits, injections, theme resolution, and native
-  rendering.
+  highlighting, incremental edits, embedded languages, theme resolution, and
+  native rendering.
 
 ## Rendering
 
@@ -25,17 +25,16 @@ the initial API and correctness guarantees.
 
 ## Common languages
 
-- Track clean source-build time and source, object, linked executable, and
+- Track clean build time and grammar pack, object, linked executable, and
   resource sizes for the current 36 definitions.
 - Keep the mobile and web set focused on formats with demonstrated demand.
-- Extend injection coverage when a compatible parser and permissive query
-  source can be pinned together.
+- Highlight GraphQL inside JavaScript tagged templates again when a
+  permissively licensed injection grammar can be pinned.
 
 ## Pack tooling
 
-- Keep the common parser pack source-based and track its consumer build cost.
-- Revisit precompiled delivery only when repeatable consumer benchmarks justify
-  its download footprint and release complexity.
+- Keep every grammar in one compressed resource so that adding a language adds
+  no code.
 - Keep the common pack's measured consumer footprint visible in public
   documentation.
 - Revisit selectable packs only when measured consumer footprint or

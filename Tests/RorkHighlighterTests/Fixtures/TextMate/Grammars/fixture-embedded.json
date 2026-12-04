@@ -1,0 +1,23 @@
+{
+  "name": "Fixture Embedded",
+  "scopeName": "source.fixture-embedded",
+  "patterns": [
+    { "include": "#numbers" },
+    {
+      "begin": "\\(",
+      "end": "\\)",
+      "name": "meta.group.fixture-embedded",
+      "patterns": [{ "include": "$base" }]
+    },
+    { "match": "\\w+", "name": "variable.other.fixture-embedded" }
+  ],
+  "repository": {
+    "numbers": {
+      "match": "\\b\\d+(\\.\\d+)?\\b",
+      "name": "constant.numeric.fixture-embedded",
+      "captures": {
+        "1": { "name": "constant.numeric.fraction.fixture-embedded" }
+      }
+    }
+  }
+}
